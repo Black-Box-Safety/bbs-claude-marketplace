@@ -61,7 +61,7 @@ The fields that decide everything downstream:
 |---|---|---|
 | Due date + time + timezone | the RFQ, or the email | The only thing that can't be recovered later |
 | Solicitation number | the Line-Item Cost Worksheet header, usually | Goes on every cert; missing means reference the BBS quote number |
-| Vehicle | NASPO ValuePoint, DGS BPO, or competitive | Decides whether pricing is at-cost or a bid |
+| Vehicle | the classifier in §4, on the agency's own words | Decides whether pricing is at-cost or a bid |
 | Grainger account | the agency folder name or the buyer note | Wrong account, wrong price |
 | Forms required | the attachment list and any "must return" language | Missing one form can make the bid non-responsive |
 | Ship-to | buyer note or the RFQ | Freight, and the tax jurisdiction if tax ever applies |
@@ -75,10 +75,26 @@ to be remembered for this buyer and the folders above it; read those too.
 
 Two questions, both answerable from the documents:
 
-**Vehicle.** A pre-printed NASPO number on the worksheet, or an agency that buys on
-one, means at-cost NASPO pricing and the standard cert packet. No vehicle named, a
-"fair and reasonable" form, or language about competing quotes means competitive —
-the certs are the same, the pricing is a bid, and margin is the rep's call.
+**Vehicle.** Run the classifier on the agency's own words: its request message (not BBS's
+replies, which carry the LPA number in every signature) and the text of the RFQ, worksheet
+or packet it sent.
+
+```bash
+python "${CLAUDE_PLUGIN_ROOT}/skills/ca-rfq-intake/scripts/classify_vehicle.py" request-email.txt rfq-text.txt
+```
+
+It answers `naspo`, `bpo`, `competitive` or `unknown`, with the words it matched. Write the
+answer and that quote on the Vehicle line, for example `NASPO MRO LPA 7-25-51-02.03 (named in
+the RFQ: "NASPO Contract #7-25-51-02.03")`. `naspo` is at-cost NASPO pricing; `bpo` goes to
+Brenda; `competitive` is a bid, and margin is the rep's call.
+
+`unknown` is written `[FLAG: vehicle not named — <its reason>]` and asked of the rep at
+/ca-rfq Gate 1. Do not fill it from the buyer's history or from an all-Grainger list: tested
+on 26 past deals against the Business Central CONTRACT code (2026-11-30), the request named
+its vehicle 9 times and the rep decided the other 17. History is worth showing the rep with
+the question; it is not the answer. When the rep quotes under a different vehicle from the one
+the request names (a competitive request quoted on the NASPO LPA), the line records both and
+who decided: `quoted as NASPO MRO LPA 7-25-51-02.03 per <rep>; RFQ itself is competitive (…)`.
 
 **Sourceable or not.** Line items that map to Grainger item numbers price live.
 Anything else needs the supplier bench, which is a different clock — flag it in the

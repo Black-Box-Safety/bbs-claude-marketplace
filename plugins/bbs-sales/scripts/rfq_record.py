@@ -367,13 +367,31 @@ class StageNotApplicableError(Exception):
     pass
 
 
-def vehicle_kind(rec):
-    v = rec.header.get("Vehicle", "")
-    if "NASPO" in v or "Provision Connect" in v:
+def vehicle_kind_of(v):
+    """naspo, bpo, competitive or unknown, from a Vehicle header value.
+
+    The first words decide, because the rest of the line is often the reason: "competitive, not
+    NASPO" is competitive, and "quoted as NASPO ...; RFQ itself is competitive" is naspo. A blank,
+    a bracketed placeholder ("[FLAG: ...] Likely NASPO", "[not recorded]") or a line that names no
+    vehicle is unknown, never a default: the rep names it (/ca-rfq Gate 1).
+    """
+    v = (v or "").strip()
+    if not v or v.startswith("["):
+        return "unknown"
+    low = v.lower()
+    if re.match(r"(?:competitive|open[\s-]+market|informal|fair\s*(?:and|&)\s*reasonable|(?:sb\s*/\s*)?dvbe\s+option)\b", low):
+        return "competitive"
+    if re.search(r"(?<!not )(?<!non-)(?<!no )\b(?:naspo|provision connect)\b", low):
         return "naspo"
-    if "BPO" in v:
+    if re.search(r"\bbpo\b|blanket purchase order", low):
         return "bpo"
-    return "competitive"
+    if re.search(r"\bcompetitive\b", low):
+        return "competitive"
+    return "unknown"
+
+
+def vehicle_kind(rec):
+    return vehicle_kind_of(rec.header.get("Vehicle", ""))
 
 
 def applicable_stages(rec):
@@ -977,7 +995,7 @@ def migrate_v1(text, rep=None):
         m = re.search(r"\*\*Vehicle:\*\*[ \t]*(.*?)\s*(?:\*\*|$)", l)
         if m:
             veh = m.group(1)
-    naspo = "NASPO" in veh or "Provision Connect" in veh
+    naspo = vehicle_kind_of(veh) == "naspo"
     # --- pricing ---
     _park_original_pricing(L, notes)
     if not any(re.match(r"## Pricing\s*$", l) for l in L) and lines and ls is not None:

@@ -157,6 +157,31 @@ class TestValidationAndStages(unittest.TestCase):
         self.assertEqual(rfq_record.vehicle_kind(rfq_record.parse(read_fixture("v2_bpo.md"))), "bpo")
         self.assertEqual(rfq_record.vehicle_kind(rfq_record.parse(read_fixture("v2_competitive_sourcing.md"))), "competitive")
 
+    def test_vehicle_kind_reads_the_first_words_and_never_defaults(self):
+        # Vehicle lines as reps wrote them in real deal folders, 2026-10/11.
+        cases = [
+            ("NASPO ValuePoint MRO LPA 7-25-51-02.03", "naspo"),
+            ("competitive, not NASPO", "competitive"),
+            ("Competitive \u2014 \"DVBE Option\" quotation cost table, no contract vehicle named", "competitive"),
+            ("competitive (Non-IT Goods, Fair and Reasonable). Not NASPO as written. [FLAG: rep may instead offer NASPO]", "competitive"),
+            ("quoted as NASPO MRO LPA 7-25-51-02.03 at cost; RFQ itself is competitive, SB/DVBE Option", "naspo"),
+            ("Provision Connect (legacy)", "naspo"),
+            ("DGS BPO 1-25-xx-xx", "bpo"),
+            ("[FLAG: not named in the email.] Likely NASPO ValuePoint 7-25-51-02.03. Rep to confirm.", "unknown"),
+            ("[not recorded]", "unknown"),
+            ("", "unknown"),
+            ("non-NASPO", "unknown"),
+            ("Fair & Reasonable", "competitive"),
+        ]
+        for v, want in cases:
+            self.assertEqual(rfq_record.vehicle_kind_of(v), want, v)
+
+    def test_unknown_vehicle_keeps_every_stage(self):
+        rec = rfq_record.parse(read_fixture("v2_naspo_full.md"))
+        rec.header["Vehicle"] = "[FLAG: not named]"
+        self.assertEqual(rfq_record.vehicle_kind(rec), "unknown")
+        self.assertIn("packet built", rfq_record.applicable_stages(rec))
+
     def test_applicable_stages_per_vehicle(self):
         naspo = rfq_record.parse(read_fixture("v2_naspo_full.md"))
         bpo = rfq_record.parse(read_fixture("v2_bpo.md"))
