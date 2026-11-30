@@ -61,7 +61,7 @@ The fields that decide everything downstream:
 |---|---|---|
 | Due date + time + timezone | the RFQ, or the email | The only thing that can't be recovered later |
 | Solicitation number | the Line-Item Cost Worksheet header, usually | Goes on every cert; missing means reference the BBS quote number |
-| Vehicle | the classifier in §4, on the agency's own words | Decides whether pricing is at-cost or a bid |
+| Vehicle | the classifier in §4, on the agency's own words | Decides the forms, the DVBE incentive and the route; each line's price method is set per line |
 | Grainger account | the agency folder name or the buyer note | Wrong account, wrong price |
 | Forms required | the attachment list and any "must return" language | Missing one form can make the bid non-responsive |
 | Ship-to | buyer note or the RFQ | Freight, and the tax jurisdiction if tax ever applies |
@@ -85,8 +85,12 @@ python "${CLAUDE_PLUGIN_ROOT}/skills/ca-rfq-intake/scripts/classify_vehicle.py" 
 
 It answers `naspo`, `bpo`, `competitive` or `unknown`, with the words it matched. Write the
 answer and that quote on the Vehicle line, for example `NASPO MRO LPA 7-25-51-02.03 (named in
-the RFQ: "NASPO Contract #7-25-51-02.03")`. `naspo` is at-cost NASPO pricing; `bpo` goes to
-Brenda; `competitive` is a bid, and margin is the rep's call.
+the RFQ: "NASPO Contract #7-25-51-02.03")`.
+
+The vehicle is the request's: it decides the forms, whether the DVBE incentive applies, and
+that a DGS BPO goes to Brenda. **It does not set one pricing method for every line.** Each
+line is priced by its own method at /ca-rfq Gate 4: a competitive request can still carry
+Grainger lines priced from Grainger, beside lines that are a bid (Parker, 2026-11-30).
 
 `unknown` is written `[FLAG: vehicle not named — <its reason>]` and asked of the rep at
 /ca-rfq Gate 1. Do not fill it from the buyer's history or from an all-Grainger list: tested

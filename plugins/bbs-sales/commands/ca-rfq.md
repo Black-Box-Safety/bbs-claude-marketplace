@@ -68,7 +68,8 @@ means Gate 0 was skipped; go back to it rather than classifying the request your
   `ca-rfq-intake/scripts/classify_vehicle.py` and writes its answer and evidence on the Vehicle
   line. A Vehicle line that is blank, `[not recorded]` or `[FLAG: …]` reads as unknown in the
   run record, not as competitive. Ask the rep, show the buyer's last vehicles in Business
-  Central if that helps them answer, and record the answer with their name.
+  Central if that helps them answer, and record the answer with their name. The vehicle
+  routes the request; it does not set the price method of every line (Gate 4).
 - **An open ruling stops the run.** Rulings on binding-document facts (a signer, a form
   ID, a certification checkbox, a price rule) are listed in `bbs-foundations`
   `references/canonical-facts.md`, "Rulings on binding documents", in a *Ruled* table and
@@ -135,13 +136,15 @@ one run, not four further invocations. It is not decomposable: handing it the ru
 later gate re-runs its earlier sections and produces two prices and two quote numbers for
 one RFQ.
 
-Otherwise:
+Otherwise, route each line, not the request: a competitive request can still carry Grainger
+lines priced from Grainger beside lines that are a bid (Parker, 2026-11-30). The vehicle never
+sets one method for every line.
 
 | Gate 1 established | Owner |
 |---|---|
 | DGS BPO | **Brenda**: the facility's BPO price list is the price, and nothing else |
-| Grainger-sourceable lines | `grainger-pricing` |
-| Competitive, or lines Grainger does not carry | `bbs-sourcing` (it dispatches `supplier-scout` for items BBS has never sourced) |
+| Grainger-sourceable lines, on any vehicle | `grainger-pricing` |
+| Lines Grainger does not carry | `bbs-sourcing` (it dispatches `supplier-scout` for items BBS has never sourced) |
 | One vendor, one ask | `vendor-quote-email` |
 
 **Gates.**

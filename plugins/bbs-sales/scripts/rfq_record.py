@@ -990,12 +990,6 @@ def migrate_v1(text, rep=None):
         at -= 1
     L[at:at] = add
     first += len(add)
-    veh = ""
-    for l in L[:first]:
-        m = re.search(r"\*\*Vehicle:\*\*[ \t]*(.*?)\s*(?:\*\*|$)", l)
-        if m:
-            veh = m.group(1)
-    naspo = vehicle_kind_of(veh) == "naspo"
     # --- pricing ---
     _park_original_pricing(L, notes)
     if not any(re.match(r"## Pricing\s*$", l) for l in L) and lines and ls is not None:
@@ -1005,7 +999,11 @@ def migrate_v1(text, rep=None):
         P = ["## Pricing", "", PRICING_HEADER, "|---|---|---|---|---|---|---|---|---|"]
         for n, lane in lines:
             ven = "Grainger" if lane == "grainger" else "[sourcing]" if lane == "sourcing" else ""
-            P.append("| %d | %s |  |  |  | %s |  | open |  |" % (n, ven, "NASPO at cost" if naspo else ""))
+            # The method is set per line, not by the request's vehicle: a competitive request can
+            # still carry Grainger lines, and a California state Grainger line is at cost on any
+            # vehicle (canonical-facts, "Grainger sell rule, by channel"). Lines that are not
+            # Grainger's are left for the pricing step. Parker, 2026-11-30.
+            P.append("| %d | %s |  |  |  | %s |  | open |  |" % (n, ven, "NASPO at cost" if lane == "grainger" else ""))
         if nxt > 0 and L[nxt - 1].strip():
             P.insert(0, "")
         L[nxt:nxt] = P + [""]

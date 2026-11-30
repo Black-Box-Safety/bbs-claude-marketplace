@@ -176,6 +176,16 @@ class TestValidationAndStages(unittest.TestCase):
         for v, want in cases:
             self.assertEqual(rfq_record.vehicle_kind_of(v), want, v)
 
+    def test_migrate_sets_the_method_per_line_not_per_vehicle(self):
+        # A competitive request can carry Grainger lines (Parker, 2026-11-30): the Grainger line is
+        # at cost and the sourcing line is left for the pricing step, whatever the Vehicle says.
+        import re
+        src = read_fixture("v1_extra_columns.md")
+        for veh in ("competitive", "NASPO ValuePoint MRO LPA 7-25-51-02.03", "[FLAG: not named]"):
+            rec, notes = rfq_record.migrate_v1(re.sub(r"\*\*Vehicle:\*\*.*", "**Vehicle:** " + veh, src, count=1))
+            got = [(r.vendor, r.strategy) for r in rec.pricing]
+            self.assertEqual(got, [("Grainger", "NASPO at cost"), ("[sourcing]", "")], veh)
+
     def test_unknown_vehicle_keeps_every_stage(self):
         rec = rfq_record.parse(read_fixture("v2_naspo_full.md"))
         rec.header["Vehicle"] = "[FLAG: not named]"
