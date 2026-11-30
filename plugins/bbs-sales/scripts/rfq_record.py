@@ -381,7 +381,11 @@ def vehicle_kind_of(v):
     low = v.lower()
     if re.match(r"(?:competitive|open[\s-]+market|informal|fair\s*(?:and|&)\s*reasonable|(?:sb\s*/\s*)?dvbe\s+option)\b", low):
         return "competitive"
-    if re.search(r"(?<!not )(?<!non-)(?<!no )\b(?:naspo|provision connect)\b", low):
+    # A vehicle named only to be denied ("Non NASPO; informal", "Not a NASPO order") is not a
+    # vehicle: the line is unknown and the rep says what it is.
+    if re.search(r"\b(?:not|non|no)\b[\s-]*(?:an?\s+)?(?:naspo|provision connect|bpo)\b", low):
+        return "unknown"
+    if re.search(r"\b(?:naspo|provision connect)\b", low):
         return "naspo"
     if re.search(r"\bbpo\b|blanket purchase order", low):
         return "bpo"
@@ -997,13 +1001,20 @@ def migrate_v1(text, rep=None):
         nxt = _find(L, lambda l: l.startswith("## "), ls2 + 1)
         nxt = len(L) if nxt is None else nxt
         P = ["## Pricing", "", PRICING_HEADER, "|---|---|---|---|---|---|---|---|---|"]
+        veh = ""
+        for l in L[:first]:
+            m = re.search(r"\*\*Vehicle:\*\*[ \t]*(.*?)\s*(?:\*\*|$)", l)
+            if m:
+                veh = m.group(1)
+        naspo = vehicle_kind_of(veh) == "naspo"
         for n, lane in lines:
             ven = "Grainger" if lane == "grainger" else "[sourcing]" if lane == "sourcing" else ""
-            # The method is set per line, not by the request's vehicle: a competitive request can
-            # still carry Grainger lines, and a California state Grainger line is at cost on any
-            # vehicle (canonical-facts, "Grainger sell rule, by channel"). Lines that are not
-            # Grainger's are left for the pricing step. Parker, 2026-11-30.
-            P.append("| %d | %s |  |  |  | %s |  | open |  |" % (n, ven, "NASPO at cost" if lane == "grainger" else ""))
+            # The method is set per line (Parker, 2026-11-30). Migration pre-fills only the one
+            # case that is ruled: a Grainger line on a NASPO request is at cost. Every other line,
+            # including a Grainger line on a competitive or DGS BPO request, is left blank for the
+            # pricing step to set; migration never guesses a method.
+            at_cost = naspo and lane == "grainger"
+            P.append("| %d | %s |  |  |  | %s |  | open |  |" % (n, ven, "NASPO at cost" if at_cost else ""))
         if nxt > 0 and L[nxt - 1].strip():
             P.insert(0, "")
         L[nxt:nxt] = P + [""]
