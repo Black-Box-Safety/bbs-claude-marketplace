@@ -38,10 +38,11 @@ Two connector habits that matter:
 
 - **List, never search, below the root.** Folder search is fuzzy and returns unrelated files.
   Walk down by folder id from `All RFQ's by Agency`.
-- **Read before you replace.** `sharepoint_update_file` overwrites with no check. Just before
-  every replace, list the parent again and compare the file's last-modified time with the one
-  you read. If it moved, someone else wrote it: stop, read it again and redo the change.
-  SharePoint keeps version history if two writes still cross.
+- **Read before you replace.** `sharepoint_update_file` overwrites with no check, and a folder
+  listing carries no modified time. Just before every replace, read the file again and
+  compare its text with the copy you changed. If it differs, someone else wrote it: stop,
+  start from the new text and redo the change. SharePoint keeps version history if two
+  writes still cross.
 
 ## 1. Find the folder before creating one
 
@@ -129,7 +130,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rfq_record.py" compile "<scratch>/All RFQ
 
 Upload `RFQ.md` and the `rfq-state.json` beside it only when `validate` passes. Every later
 change to the record (a stage, the BC quote number) goes the same way: download it into the
-scratch mirror, change it through `rfq_record.py`, compare last-modified, upload both files.
+scratch mirror, change it through `rfq_record.py`, re-read and compare, upload both files.
 
 The fields that decide everything downstream:
 
