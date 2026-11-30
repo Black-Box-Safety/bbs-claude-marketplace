@@ -25,7 +25,8 @@ last quarter's solicitation number or an unsigned perjury declaration gets the
 whole quote set aside. This skill keeps both halves in step.
 
 Work in the buyer's folder under
-`Customers/State of CA Agencies/All RFQ's by Agency/<Agency>/<Institution or Buyer>/<Item M.D.YY>/`.
+`Customers/State of CA Agencies/All RFQ's by Agency/<Agency>/[<Institution>/]<Buyer>/<deal folder>/`
+(how a deal folder is found, named and reached through SharePoint: `ca-rfq-intake`).
 That folder is the document store, and its `RFQ.md` is the deal's run record (which system is the record: `bbs-foundations` `references/canonical-facts.md`, "Systems of record").
 
 ## 1. Read the buyer folder before asking anything
