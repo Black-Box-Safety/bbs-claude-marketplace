@@ -1391,6 +1391,23 @@ Write it up with evidence and move to the next slice. Do not idle.
       this entry is the authority for the exception.
   - **SharePoint: copy, never delete.** Parker: "do not delete things, you can copy but do not
     delete". Applies to every agent working the document store.
+- **Date-first deal folders; connector intake — RULED 2026-11-30.** Parker approved, in the
+  California RFQ Response project, the filing plan "CA RFQ filing plan: one path, one record"
+  (option "Approve all, build PR 1"). Four rulings:
+  1. A new California state deal folder is named date first, the day the request arrived, then
+     the item, then the solicitation number when there is one: `11.30.26 - safety cans -
+     6000139900`. Existing deal folders keep their names. Replaces the `<Item M.D.YY>` wording
+     in `ca-rfq-intake`.
+  2. A new deal folder under an existing buyer is created on the rep's go ahead; a new buyer,
+     institution or agency folder only when the rep approves it by name.
+  3. `quote-log.md` becomes generated from the buyer's `RFQ.md` files, with hand-typed rows kept
+     under a History heading. Narrows sync slice 4 of the 2026-11-12 design from patching a row
+     to rebuilding the table. Not built yet.
+  4. A weekday 7 AM Pacific routine refreshes the CA State Quote Desk's folder data once the
+     quote-log rebuild exists. Not created yet.
+  The SharePoint connector (Microsoft 365) is the default intake route and a synced folder the
+  fallback; through the connector no hook fires, so `ca-rfq-intake` runs the duplicate check
+  (`scripts/desk_paths.py`) and `rfq_record.py validate` itself.
 ---
 
 Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-11-24.
