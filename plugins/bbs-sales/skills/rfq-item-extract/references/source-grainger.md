@@ -63,8 +63,8 @@ Read the image and find the columns.
 |---|---|
 | Both Grainger Item # and Mfr Part # present | Use the Grainger Item # |
 | Multiple pages visible | Extract everything visible |
-| Quantity blank or unclear | Default to `1` and note the assumption after the list |
+| Quantity blank or unclear | Flag that item: `[ITEM#] — QTY unclear, please verify`; keep it out of the block |
 | Row struck through or marked removed | Skip it |
 | Header or subtotal rows | Skip them — line items only |
 
-After the list, note any assumption you made in one line.
+After the list, list the flagged lines in one line.

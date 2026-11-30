@@ -1412,6 +1412,16 @@ Write it up with evidence and move to the next slice. Do not idle.
   The SharePoint connector (Microsoft 365) is the default intake route and a synced folder the
   fallback; through the connector no hook fires, so `ca-rfq-intake` runs the duplicate check
   (`scripts/desk_paths.py`) and `rfq_record.py validate` itself.
+- **NASPO quote path, one orchestrator, price method per line — RULED 2026-11-30.** Parker, in
+  the California RFQ Response project (thread "Untangle overlapping RFQ skills and agents"):
+  1. "we are trying to move towards quoting from BC for NASPO." The Business Central sales
+     quote is the NASPO quote path; Provision Connect is legacy, kept readable on old records.
+  2. "yes one path if the ai can differentiate NASPO request vs competitive." `/ca-rfq` is the
+     one orchestrator, conditional on a tested classifier (fixed signals with evidence; unknown
+     stops and asks the rep; zero wrong calls on past deals against the BC CONTRACT code).
+  3. "deals can be competitive and use grainger pricing, that is why they are indiviidually
+     lines using the methodology not the rfq." The vehicle routes the request (forms, DVBE
+     incentive, DGS BPO to Brenda); each line's price method is set per line from its lane.
 ---
 
-Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-11-24.
+Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-11-30.

@@ -1,11 +1,11 @@
 ---
 name: bbs-sourcing
-description: Source pricing from vendors for a competitive bid RFQ at Black Box Safety. Use this skill whenever a BBS sales rep needs to turn an inbound competitive RFQ from a California state agency into vendor outreach — including when they say "source this RFQ," "get me pricing on these items," "reach out to vendors for this bid," "help me quote this," or paste/upload an RFQ worksheet and ask what to do next. Also use when the rep wants to follow up with non-responding vendors or leverage one vendor's quote against another's. Always use this skill for competitive, SB/DVBE, or Fair-and-Reasonable bids. DO NOT use when the RFQ is NASPO-routed or every line is Grainger-carried — those lines are priced by grainger-pricing on the buying account, not sourced. A state request is filed first (/ca-rfq). Output is a sourcing brief plus vendor emails drafted in the rep's own voice, rendered inline with pop-out buttons for Outlook.
+description: Source pricing from vendors for a competitive bid RFQ at Black Box Safety. Use this skill whenever a BBS sales rep needs to turn an inbound competitive RFQ from a California state agency into vendor outreach — including when they say "source this RFQ," "get me pricing on these items," "reach out to vendors for this bid," "help me quote this," or paste/upload an RFQ worksheet and ask what to do next. Also use when the rep wants to follow up with non-responding vendors or leverage one vendor's quote against another's. Always use this skill for competitive, SB/DVBE, or Fair-and-Reasonable bids. DO NOT use when every line's lane is Grainger — those lines are priced by grainger-pricing on the buying account, not sourced, on any vehicle. A state request is filed first (/ca-rfq). Output is a sourcing brief plus vendor emails drafted in the rep's own voice, rendered inline with pop-out buttons for Outlook.
 requires: [microsoft-365]
 degrades-without: [firecrawl, ca-procurement-intel, business-central]
 ---
 
-> **Known gap:** this skill references one companion file under `references/` (the vendor directory) that is not yet included in the package. Until they are added, follow the inline guidance and flag the gap via `/bbs-review`. `references/email-templates.md` ships (2026-10-30).
+> **Known gap:** this skill references one companion file under `references/` (the vendor directory) that is not yet included in the package. Until it is added, follow the inline guidance and flag the gap via `/bbs-review`. `references/email-templates.md` ships (2026-10-30).
 
 # BBS Sourcing Skill
 
@@ -36,9 +36,11 @@ Whether a line is Grainger-priced or sourced is decided once, before this skill 
 line's lane in `RFQ.md`), or by `/rfq` Gate 1 for any other customer. Do not re-triage. Read
 that decision and source only the lines it sends here.
 
-- **Every line is Grainger-carried, or the vehicle is NASPO** → this skill has nothing to
-  do. Say so and hand back: those lines are priced by `grainger-pricing` (inside
-  `naspo-quote` on a state NASPO request), never sourced by email.
+- **Every line's lane is Grainger** → this skill has nothing to do. Say so and hand back:
+  those lines are priced by `grainger-pricing` (inside `naspo-quote` on a state NASPO
+  request), never sourced by email. The vehicle does not decide this; each line's lane does,
+  so a line Grainger does not carry is sourced here on a NASPO request too (Parker,
+  2026-11-30: the price method is set per line, not per RFQ).
 - **Mixed** → source only the lines whose lane is sourcing; the Grainger lines stay with
   `grainger-pricing`.
 - **A rep came straight here with no run record** → ask whether the request has been filed.

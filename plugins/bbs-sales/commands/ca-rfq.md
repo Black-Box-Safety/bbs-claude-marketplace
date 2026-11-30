@@ -134,7 +134,7 @@ Otherwise:
 
 | Gate 1 established | Owner |
 |---|---|
-| DGS BPO | **Brenda**: the facility's BPO price list is the price, and nothing else |
+| DGS BPO | **Brenda**, under her price rule (`agents/brenda.md`) |
 | Grainger-sourceable lines | `grainger-pricing` |
 | Competitive, or lines Grainger does not carry | `bbs-sourcing` (it dispatches `supplier-scout` for items BBS has never sourced) |
 | One vendor, one ask | `vendor-quote-email` |
