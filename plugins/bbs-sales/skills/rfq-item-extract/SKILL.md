@@ -69,7 +69,8 @@ cases: `references/source-grainger.md`.
 
 Find the part-number column — prefer **Grainger Item #** over a manufacturer part number —
 and the quantity column. Output the same `ITEM#,QTY` block. Skip struck-through rows,
-headers and subtotals; default an unclear quantity to `1` and say so afterwards. Details:
+headers and subtotals. A quantity you cannot read keeps its line out of the block and is
+listed after it as flagged (rule 1); never default it to `1`. Details:
 `references/source-grainger.md`.
 
 ## DWR RFQ PDF

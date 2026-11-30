@@ -65,6 +65,7 @@ for the same buyer institution and CalRecycle footnote 3 (electronics).
 
 ## Output
 
-`~/bbs_forms/20260827_CMC_MetalDetectors/` — quote, six filled PDFs,
+`~/bbs_forms/20260827_CMC_MetalDetectors/` — six filled PDFs and,
+at the time, a Claude-rendered quote (retired 2026-11-11; the quote is now the BC print),
 `cover_summary.md` — copied to
 `…/CMC - 887895111 - California Men's Colony/Kelly Warnes/metal detectors naspo 8.27.26/FILLED/`.

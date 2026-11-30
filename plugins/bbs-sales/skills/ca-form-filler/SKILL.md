@@ -11,8 +11,7 @@ description: >-
   signer it cannot determine, and reports what it could not fill. Do NOT use to price items
   (grainger-pricing), create the customer quote in Business Central (bc-quote-entry), extract line items from
   a cart PDF
-  or screenshot (rfq-item-extract), or run a whole NASPO response end to end (naspo-quote,
-  which calls this for the paperwork).
+  or screenshot (rfq-item-extract), or inside a NASPO-routed /ca-rfq run (naspo-quote fills that packet).
 compatibility: claude-code
 requires: [python3, pypdf, pymupdf, poppler]
 ---
