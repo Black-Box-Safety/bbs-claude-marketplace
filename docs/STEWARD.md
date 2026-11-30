@@ -1393,7 +1393,7 @@ Write it up with evidence and move to the next slice. Do not idle.
     delete". Applies to every agent working the document store.
 - **Date-first deal folders; connector intake — RULED 2026-11-30.** Parker approved, in the
   California RFQ Response project, the filing plan "CA RFQ filing plan: one path, one record"
-  (option "Approve all, build PR 1"). Four rulings:
+  (option "Approve all, build PR 1"). Five rulings:
   1. A new California state deal folder is named date first, the day the request arrived, then
      the item, then the solicitation number when there is one: `11.30.26 - safety cans -
      6000139900`. Existing deal folders keep their names. Replaces the `<Item M.D.YY>` wording
@@ -1405,6 +1405,10 @@ Write it up with evidence and move to the next slice. Do not idle.
      to rebuilding the table. Not built yet.
   4. A weekday 7 AM Pacific routine refreshes the CA State Quote Desk's folder data once the
      quote-log rebuild exists. Not created yet.
+  5. Each folder level carries a fixed set of files and no new kinds (agency and institution
+     `CLAUDE.md`; buyer `CLAUDE.md` and `quote-log.md`; deal `RFQ.md`). Intake checks them and
+     offers to write a missing or `[TBD]` `CLAUDE.md` from the request, writing only on the
+     rep's yes (Parker, same day, "yes").
   The SharePoint connector (Microsoft 365) is the default intake route and a synced folder the
   fallback; through the connector no hook fires, so `ca-rfq-intake` runs the duplicate check
   (`scripts/desk_paths.py`) and `rfq_record.py validate` itself.

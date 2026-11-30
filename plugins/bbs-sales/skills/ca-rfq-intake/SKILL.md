@@ -169,6 +169,24 @@ readable place. `RFQ.md` holds the deal's deadline, stage, sent date and outcome
 this log is the buyer-level summary that travels with the documents. Which system is the
 record: `bbs-foundations` `references/canonical-facts.md`, "Systems of record".
 
+**Check the standard files on the way down.** Every level of the path you just filed into
+carries a fixed set, and nothing else is added:
+
+| Level | Carries |
+|---|---|
+| Agency | `CLAUDE.md` (account owner, Grainger account, vehicle, standard packet, buyers); `COMMERCIAL.md` is generated, never hand-written |
+| Institution (CDCR, CalVet, DSH only) | `CLAUDE.md` |
+| Buyer | `CLAUDE.md`, `quote-log.md`; `LEARNED.md` only once a rep asks Claude to remember something (`desk-remember`) |
+| Deal | `RFQ.md` (and its `rfq-state.json`), the request as received; `FILLED/` and `BC-import/` come later |
+
+Intake writes the deal's files and the buyer's quote-log row. For a `CLAUDE.md` that is
+missing, or a buyer `CLAUDE.md` still full of `[TBD]`, **offer** to write or fill it from what
+the request itself shows (the buyer's title, email, phone, ship-to, the vehicle they named)
+and write it only when the rep says yes; never fill a line the documents do not show. Build
+a new one from `references/buyer-context-template.md`, or from `bbs-claude-md-forge`'s
+customer-folder template at agency level. Name in the hand-off any level that is missing a
+file the rep declined. Ruled by Parker, 2026-11-30.
+
 Then say what you found and what's next — vehicle, deadline, line count, forms, and
 whether anything needs sourcing. Pricing and the cert packet are the `naspo-quote`
 skill's job; hand off, don't start.
