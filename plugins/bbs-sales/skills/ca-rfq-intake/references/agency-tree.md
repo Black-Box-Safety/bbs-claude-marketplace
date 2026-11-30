@@ -5,6 +5,10 @@ expensive intake mistake because the next quote's precedent search misses it.
 
 Refresh with `scripts/scaffold_folder_context.py --list`.
 
+`_Unassigned Buyer` is a standing folder under an agency (or institution) for requests with
+no named buyer yet. Intake may create it on the rep's go-ahead; it is not a new buyer and
+needs no approval by name. `_Legacy Loose Files` holds old material and is never filed into.
+
 Account numbers come from the folder name. A buyer note inside the folder can name a
 different account for their site — the note wins, it came from the buyer.
 

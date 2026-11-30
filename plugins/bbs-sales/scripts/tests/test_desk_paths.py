@@ -76,9 +76,49 @@ class TestCheckNew(unittest.TestCase):
     def test_files_and_dot_folders_ignored(self):
         self.assertEqual(self.check("CLAUDE.md")[1]["verdict"], "new")
 
+    def test_deal_level_is_exact_only(self):
+        sibs = ["12.1.26 - nitrile gloves"]
+        rc, out, _ = run(["check-new", "--name", "12.8.26 - nitrile gloves", "--level", "deal",
+                          "--siblings", "-"], json.dumps(sibs))
+        self.assertEqual((rc, json.loads(out)["verdict"]), (0, "new"))
+        rc, out, _ = run(["check-new", "--name", "12.1.26 - Nitrile Gloves", "--level", "deal",
+                          "--siblings", "-"], json.dumps(sibs))
+        self.assertEqual(json.loads(out)["verdict"], "exists")
+
+    def test_full_page_refused_without_all_pages(self):
+        sibs = ["Folder %03d" % i for i in range(200)]
+        self.assertEqual(run(["check-new", "--name", "x", "--siblings", "-"], json.dumps(sibs))[0], 2)
+        rc, out, _ = run(["check-new", "--name", "Brand New Buyer", "--all-pages", "--siblings", "-"],
+                         json.dumps(sibs))
+        self.assertEqual((rc, json.loads(out)["verdict"]), (0, "new"))
+
     def test_bad_json_refused(self):
         self.assertEqual(run(["check-new", "--name", "x", "--siblings", "-"], "{")[0], 2)
         self.assertEqual(run(["check-new", "--name", "x", "--siblings", "-"], "{}")[0], 2)
+
+
+class TestSetDealPath(unittest.TestCase):
+    def test_rewrites_to_desk_relative(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "rfq-state.json")
+            with open(f, "w") as fh:
+                json.dump({"deal_path": "/tmp/whoever/x", "stage": "logged"}, fh)
+            rc, out, _ = run(["set-deal-path", f, "--rel", "Agency A/Pat Example/11.30.26 - widgets"])
+            self.assertEqual(rc, 0)
+            with open(f) as fh:
+                st = json.load(fh)
+            self.assertEqual(st["deal_path"], dp.DESK_ROOT + "/Agency A/Pat Example/11.30.26 - widgets")
+            self.assertEqual(st["stage"], "logged")
+
+    def test_refuses_bad_rel_and_non_state(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "x.json")
+            with open(f, "w") as fh:
+                json.dump({"a": 1}, fh)
+            self.assertEqual(run(["set-deal-path", f, "--rel", "A/B"])[0], 2)
+            self.assertEqual(run(["set-deal-path", f, "--rel", "../B"])[0], 2)
 
 
 if __name__ == "__main__":

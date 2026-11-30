@@ -12,14 +12,23 @@ never restated here (invariant 2).
       Refuses an item or solicitation that would make a name SharePoint rejects or the desk
       hooks cannot read as a dated deal folder.
 
-  check-new  --name TEXT --siblings FILE|-
+  check-new  --name TEXT --siblings FILE|- [--level folder|deal] [--all-pages]
       Compare a folder name Claude is about to create with the folders already in its parent.
       FILE is JSON: a list of names, or of {"name", "type"} objects as the connector lists them
       (files and dot-folders are ignored, as the guard ignores them). Prints JSON:
-        {"verdict": "exists" | "near-duplicate" | "new", "match": <existing name or null>,
+        {"verdict": "exists" | "near-duplicate" | "new", "match": <name or null>,
          "also": [<other near-duplicate siblings>]}
       Exit 0 for "exists" and "new", 3 for "near-duplicate" (stop and ask the rep). An "exists"
       with a non-empty "also" is a known twin pair: pick the live one from agency-tree.md.
+      --level deal compares exactly only: date-first deal names of one buyer differ by a digit
+      or two by design ("12.1.26 - gloves", "12.8.26 - gloves"), so the fuzzy test would stop
+      every reorder. Agency, institution and buyer folders (the default) get the fuzzy test.
+      The connector lists a folder 200 entries per page; a listing whose length is a multiple
+      of 200 is refused unless --all-pages says every page was read.
+
+  set-deal-path  STATE_JSON --rel "<Agency>/[<Institution>/]<Buyer>/<deal folder>"
+      Rewrite deal_path in an rfq-state.json compiled from a scratch copy, so every session
+      records the same path, starting at "All RFQ's by Agency/", whoever's computer ran it.
 
 Stdlib only.
 """
@@ -33,6 +42,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "hooks"))
+DESK_ROOT = "All RFQ's by Agency"
+PAGE = 200
+
+NOT_INSTALLED = ("The bbs-sales plugin is not installed in this session, so the intake checks "
+                 "cannot run. File from your synced folder, or ask Parker to install bbs-sales here.")
 
 
 def _load(name, filename):
@@ -42,8 +56,12 @@ def _load(name, filename):
     return mod
 
 
-guard = _load("bbs_guard_tree", "guard-tree.py")
-context = _load("bbs_desk_context", "desk-context.py")
+try:
+    guard = _load("bbs_guard_tree", "guard-tree.py")
+    context = _load("bbs_desk_context", "desk-context.py")
+except (OSError, ImportError, AttributeError, SyntaxError):
+    print(NOT_INSTALLED, file=sys.stderr)
+    sys.exit(4)
 
 # Characters SharePoint and OneDrive refuse in a file or folder name.
 BAD_CHARS = re.compile(r'["*:<>?/\\|]')
@@ -93,8 +111,11 @@ def _names(raw):
     return out
 
 
-def check_new(name, siblings):
+def check_new(name, siblings, level="folder"):
     exact = [s for s in siblings if s.casefold() == name.casefold()]
+    if level == "deal":
+        return {"verdict": "exists" if exact else "new", "match": exact[0] if exact else None,
+                "also": []}
     near = [s for s in siblings if s not in exact and guard.is_near_duplicate(name, s)]
     if exact:
         # Reuse it, but name any twin beside it ("CalTrans" and "Cal Trans (ALL)"): which one is
@@ -103,6 +124,26 @@ def check_new(name, siblings):
     if near:
         return {"verdict": "near-duplicate", "match": near[0], "also": near[1:]}
     return {"verdict": "new", "match": None, "also": []}
+
+
+def set_deal_path(state_path, rel):
+    parts = [p for p in re.split(r"[\\/]+", rel.strip()) if p]
+    if parts and parts[0].casefold() == DESK_ROOT.casefold():
+        parts = parts[1:]
+    if len(parts) < 2 or any(p in (".", "..") for p in parts):
+        raise Refused("--rel must name at least <Agency>/<deal folder> below %s: %r" % (DESK_ROOT, rel))
+    try:
+        with open(state_path, encoding="utf-8") as f:
+            state = json.load(f)
+    except (OSError, ValueError) as e:
+        raise Refused("cannot read %s: %s" % (state_path, e))
+    if not isinstance(state, dict) or "deal_path" not in state:
+        raise Refused("%s is not an rfq-state.json (no deal_path)" % state_path)
+    state["deal_path"] = "/".join([DESK_ROOT] + parts)
+    text = json.dumps(state, indent=1, ensure_ascii=False, sort_keys=True) + "\n"
+    with open(state_path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return state["deal_path"]
 
 
 def main(argv=None):
@@ -115,10 +156,18 @@ def main(argv=None):
     sp = sub.add_parser("check-new")
     sp.add_argument("--name", required=True)
     sp.add_argument("--siblings", required=True, help="JSON file, or - for stdin")
+    sp.add_argument("--level", choices=("folder", "deal"), default="folder")
+    sp.add_argument("--all-pages", action="store_true")
+    sp = sub.add_parser("set-deal-path")
+    sp.add_argument("state")
+    sp.add_argument("--rel", required=True)
     a = ap.parse_args(argv)
     try:
         if a.cmd == "deal-name":
             print(deal_name(a.date, a.item, a.solicitation))
+            return 0
+        if a.cmd == "set-deal-path":
+            print(set_deal_path(a.state, a.rel))
             return 0
         text = sys.stdin.read() if a.siblings == "-" else open(a.siblings, encoding="utf-8").read()
         try:
@@ -127,7 +176,10 @@ def main(argv=None):
             raise Refused("siblings is not JSON: %s" % e)
         if not isinstance(raw, list):
             raise Refused("siblings must be a JSON list")
-        res = check_new(a.name, _names(raw))
+        if raw and len(raw) % PAGE == 0 and not a.all_pages:
+            raise Refused("the listing has exactly %d entries, a full connector page: read every "
+                          "page of the folder, then pass --all-pages" % len(raw))
+        res = check_new(a.name, _names(raw), a.level)
         print(json.dumps(res))
         return 3 if res["verdict"] == "near-duplicate" else 0
     except Refused as e:
