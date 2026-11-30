@@ -101,9 +101,12 @@ do not paraphrase it weaker.
     returns a wrong price that still looks valid. Whether a Grainger line may carry
     markup depends on the channel; the rule is `canonical-facts.md`, "Grainger sell
     rule, by channel" — point at it, never restate it.
-20. **All-Grainger requests route to NASPO / Provision Connect.** "If all the items are on
-    grainger.com, it's a NASPO request and goes through Provision Connect — not this
-    skill." (`bbs-sourcing`). Two lanes, LPA/NASPO vs competitive; do not conflate.
+20. **The price method is set per line, not per request.** "deals can be competitive and use
+    grainger pricing, that is why they are individually lines using the methodology not the
+    rfq" (Parker, 2026-11-30). The vehicle (NASPO, DGS BPO, competitive) comes from the
+    request or the rep and decides the forms and the route; each line's lane in `RFQ.md`
+    decides whether it is Grainger-priced or sourced. Provision Connect is legacy: the NASPO
+    quote is the Business Central sales quote.
 21. **Grainger is never the customer-facing subject.** "Write 'Black Box Safety delivers,
     backed by Grainger's national distribution network,' never 'Grainger ships.'" Title:
     "Grainger Authorized Tier 1 Diverse Reseller," exactly. (`grainger-promo-page`).

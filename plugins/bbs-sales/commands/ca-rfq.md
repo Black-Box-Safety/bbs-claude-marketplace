@@ -142,7 +142,7 @@ sets one method for every line.
 
 | Gate 1 established | Owner |
 |---|---|
-| DGS BPO | **Brenda**: the facility's BPO price list is the price, and nothing else |
+| DGS BPO | **Brenda**, under her price rule (`agents/brenda.md`) |
 | Grainger-sourceable lines, on any vehicle | `grainger-pricing` |
 | Lines Grainger does not carry | `bbs-sourcing` (it dispatches `supplier-scout` for items BBS has never sourced) |
 | One vendor, one ask | `vendor-quote-email` |
