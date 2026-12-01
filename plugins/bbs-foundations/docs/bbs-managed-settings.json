@@ -137,7 +137,6 @@
       "mcp__*__teams_send_channel_message",
       "mcp__*__teams_reply_channel_message",
       "mcp__*__crm_update_record",
-      "mcp__*__execute_sql",
       "mcp__*__apply_migration",
       "mcp__*__graphql_mutation",
       "mcp__*__qbo_sales_create_invoice",

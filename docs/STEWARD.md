@@ -1418,15 +1418,17 @@ Write it up with evidence and move to the next slice. Do not idle.
   suggrsted". Earlier the same day: "yes add it to the allow" (the read-only
   `bc_value_entries_summary` tool, PR #113, merged).
   - In `ask`: the Vercel connector's deploy, promote and rollback; a merge or a draft flip made
-    with `gh api`; `crm_update_record`; Supabase `execute_sql` and `apply_migration`; Shopify
+    with `gh api`; `crm_update_record`; Supabase `apply_migration`; Shopify
     `graphql_mutation`; QuickBooks invoice and estimate create, update and delete. In `deny`:
     auto-merge through `gh api`. In `allow`: the Grainger and Business Central read tools under
     the prefix a cloud session uses.
-  - This amends "A merge waits for Parker's Allow" (2026-11-13), which did not cover `gh api`,
-    and the R9 amendment's "Supabase stays fully allowed" (2026-11-11) for two tools. The
-    Supabase SQL rule prompts on reads as well as writes; the rule and its exit are in
-    `plugins/bbs-foundations/docs/MANAGED-SETTINGS.md`, "Deploys, `gh api` merges and
-    connector writes ask first".
+  - **No ask on a read.** The first draft also put Supabase `execute_sql` in `ask`, which would
+    have prompted on every catalog lookup. Parker, same session: "remove the supabase swql
+    rule ... i dont want asks on that or any read really". Taken out before merge; `execute_sql`
+    stays allowed. An `ask` rule names a tool that only writes, sends, buys, deploys or merges.
+  - This amends "A merge waits for Parker's Allow" (2026-11-13), which did not cover `gh api`.
+    Detail and name status: `plugins/bbs-foundations/docs/MANAGED-SETTINGS.md`, "Deploys,
+    `gh api` merges and connector writes ask first".
   - Not in effect until Parker re-pastes `bbs-managed-settings.json` in the admin console and
     sets the same connector tools to ask there.
 ---
