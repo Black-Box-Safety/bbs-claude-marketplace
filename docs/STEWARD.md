@@ -1412,6 +1412,23 @@ Write it up with evidence and move to the next slice. Do not idle.
   The SharePoint connector (Microsoft 365) is the default intake route and a synced folder the
   fallback; through the connector no hook fires, so `ca-rfq-intake` runs the duplicate check
   (`scripts/desk_paths.py`) and `rfq_record.py validate` itself.
+- **Deploys, `gh api` merges and connector writes ask first; read-only connector tools allowed
+  on the cloud prefix — RULED 2026-12-01, NOT YET IN EFFECT.** Parker, in session, on a list of
+  gaps found while shipping the Business Central value-entries tools: "ok yes add all
+  suggrsted". Earlier the same day: "yes add it to the allow" (the read-only
+  `bc_value_entries_summary` tool, PR #113, merged).
+  - In `ask`: the Vercel connector's deploy, promote and rollback; a merge or a draft flip made
+    with `gh api`; `crm_update_record`; Supabase `execute_sql` and `apply_migration`; Shopify
+    `graphql_mutation`; QuickBooks invoice and estimate create, update and delete. In `deny`:
+    auto-merge through `gh api`. In `allow`: the Grainger and Business Central read tools under
+    the prefix a cloud session uses.
+  - This amends "A merge waits for Parker's Allow" (2026-11-13), which did not cover `gh api`,
+    and the R9 amendment's "Supabase stays fully allowed" (2026-11-11) for two tools. The
+    Supabase SQL rule prompts on reads as well as writes; the rule and its exit are in
+    `plugins/bbs-foundations/docs/MANAGED-SETTINGS.md`, "Deploys, `gh api` merges and
+    connector writes ask first".
+  - Not in effect until Parker re-pastes `bbs-managed-settings.json` in the admin console and
+    sets the same connector tools to ask there.
 ---
 
-Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-11-24.
+Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-12-01.

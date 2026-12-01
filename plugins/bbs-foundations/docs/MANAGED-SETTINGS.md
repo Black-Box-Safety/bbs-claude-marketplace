@@ -17,9 +17,9 @@ when that file changes, change the block.
 | `extraKnownMarketplaces` | Registers **one** BBS marketplace | Two marketplaces named after forks confused install instructions in August. The doctrine that fires when a skill runs ships inside the plugins themselves (`hooks/hooks.json`), so no second marketplace is needed for it |
 | `enabledPlugins` | `bbs-foundations`, `bbs-claude-coach`, `bbs-sales`, `bbs-marketing`, `bbs-back-office`, `bbs-website`, `bbs-tools`, `bbs-desk`, `agent-team`, `claudeforge`, `impeccable`, plus the commons: `superpowers-chrome`, `caveman`, `document-skills` — all on, for everyone | Nine people. The cost of an unused plugin is a few lines of context; the cost of a rep missing the quote-desk skill is a lost bid. Literacy (`bbs-claude-coach`) and post-award (`bbs-back-office`) are company-wide too. `bbs-website` is advisory, so a rep having it costs nothing. `bbs-marketing` added 2026-10-01: it shipped in #39 without a row here, so neither managed settings nor the bootstrap installed it. The bootstraps install every plugin in `marketplace.json` unless this list sets it `false` or its entry carries the `maintainer` keyword (maintainer-tier, Parker installs by hand: `docs/COMMONS.md`, Parker 2026-10-28; `taste-skill` is the first). `bbs-tools` (2026-10-01) carries only the `bbs-fill` launcher the allow rule below names. `agent-team` (2026-10-13, Parker in session): company-neutral roster and steward skills, on for everyone so any program can use them. `bbs-desk` (2026-11-24, Parker in session: "Yes do A"): one forced output style, so every session starts as a BBS sales and operations teammate with no step from the rep. Managed `enabledPlugins` locks it on for everyone, Parker included; a project `outputStyle` does not override a forced plugin style (tested on Claude Code 2.1.331), so the only off switch is removing this row. The style carries an exception for a session started inside a source-code repository |
 | _(no `mcpServers`)_ | Grainger, BC, SCPRS, CRM, M365 are all claude.ai connectors (ruled 2026-09-13) | Connectors are assigned in the admin console, never configured per machine. The local `grainger-api` stdio server stays on admin machines only; a `mcpServers` entry here would show red in `/mcp` on every rep machine that lacks it |
-| `permissions.allow` | Read-only git/gh and file tools without prompts + the superpowers-chrome browser tool (full browser access is a ruling; prompts per click would defeat it). Since 2026-10-01 (R4): `Bash(bbs-fill *)` — the vetted form and quote scripts, through the `bbs-tools` launcher, which runs only allow-listed scripts. Since `bbs-sales` 0.16.0 the skills call `bbs-sales`' own launcher by path instead, approved by its fill-gate hook, not by this rule; the rule and `bbs-tools` stay until PR B retires them (see "Form scripts: a hook, not a rule" below) (since 2026-10-16 that list includes the Business Central item-entry script; the rep's named sign-off on its review sheet is the gate, see "Business Central writes" below; since 2026-11-10 it includes the desk-memory writer, see "Desk memory notes" below); the read-only Grainger MCP and BC MCP Custom API tools; Outlook **draft** creation and editing. Since 2026-10-13 (Parker in session, with `agent-team`): the steward's session tools — `Agent` (subagents), and the cloud session tools `create_session`, `send_message`, `get_session`, `list_sessions`, `list_events`, `get_event`, `set_session_title`, `set_session_tags`, `subscribe_pr_activity`, `unsubscribe_pr_activity` under the `mcp__claude-code-remote__` prefix — so a `project-steward` session can launch child sessions, read their transcripts, and be woken by PR events without a prompt per step. An allow rule cannot be scoped to one skill, so these apply to every session on the machine; Rex's review of PR #63 flagged that and Parker ruled it stands (2026-10-13, `docs/STEWARD.md`): these tools cannot send, order, or write to a system of record. The irreversible or loop-capable ones went to `ask` instead: `interrupt_session`, `send_later` (it wraps `create_trigger`, so each firing could schedule the next), `list_triggers`, `delete_trigger` (deletes every session the routine started). `create_trigger` and `archive_session` stay on the default prompt. The prefix is the one observed in a claude.ai cloud session on 2026-10-13; confirm it in `/permissions` on a rep machine after the first paste, and fix it here if a desktop session names the server differently. Bare `Read` "matches all file reads" (permissions docs, *Match all uses of a tool*; checked 2026-10-02): Claude Code reads any file the person can open without a prompt, the synced MASTER library included, and also `~/.ssh`, browser profiles and other projects. Whether to narrow it is OPEN (`docs/STEWARD.md`, 2026-10-02). **Never** `Bash(python:*)` or a path-pattern rule: a `*` matches anything, so such a rule would let a crafted command run arbitrary Python past auto mode | Fewer prompts on the actions that cannot break anything, and auto mode no longer stops a rep mid-packet (Kim, 2026-10-01) |
-| `permissions.ask` | Since 2026-10-13 the steward's interrupt, one-shot check-in and routine-delete session tools (see allow). Push, PR create, PR merge (back in `ask` 2026-11-13, superseding R1's deny; see "A merge waits for Parker's Allow"), Vercel deploy; since 2026-11-11 Vercel purchases and domain transfers (`buy_*` and `create_or_transfer_domain` under the `mcp__claude_ai_Vercel__` and `mcp__Vercel__` prefixes, and `buy_domain` and `create_or_transfer_domain` under any prefix; R9 amendment, see "Vercel purchases ask first" below), and the eight Microsoft 365 sends under any prefix (see "Microsoft 365 sends" below); Shopify theme push; Outlook calendar event create/update/delete, which email invites, updates and cancellations to attendees (Parker, 2026-10-01); since 2026-10-02 the Outlook and Teams send-class tools (send, forward, meeting responses, inbox rules, auto-replies, the three Teams sends; also `ask` in the admin console), so Claude can send but every send waits for a person's Allow (Parker, 2026-10-02) | Plan → approve → execute is doctrine; this makes the tool enforce it |
-| `permissions.deny` | `rm -rf`, force-push, hard reset, `gh repo delete`, reading `.env` files: `Read(**/.env)` and siblings cover the session folder and below, and since 2026-10-02 `Read(~/**/.env)` and siblings cover the whole home folder (Parker, ruling (c)); a `.env` outside both (elsewhere on `C:\` outside the home folder, or on another drive) is not covered | The irreversible actions and the secret files, plus the send-class tools that stay off: Outlook `send_draft` (its Allow prompt shows only a message id, not the email; Parker, 2026-10-02), SignNow invites and QuickBooks estimate/invoice/payment-link sends. Since 2026-11-10, the GitHub auto-merge tools; since 2026-11-13, `gh pr merge` with `--auto` or `--admin` (see "A merge waits for Parker's Allow" below; plain merges are in `ask`). Since 2026-10-02 (Parker, connector access; kept by R9, 2026-11-10): every QuickBooks `qbo_payroll_*` tool, for everyone, admins included. Since 2026-11-11, `mcp__*__` globs back up the payroll and send denies, because a connector's tool prefix differs by surface (see "Payroll and send denies: which names are verified" below). 65 deny entries in all. The Outlook and Teams sends are in `permissions.ask` (row above). Deny rules apply in auto mode too, before its classifier, and hold over users' mods. `Read(**/.env)` does not block `.env.example` |
+| `permissions.allow` | Read-only git/gh and file tools without prompts + the superpowers-chrome browser tool (full browser access is a ruling; prompts per click would defeat it). Since 2026-10-01 (R4): `Bash(bbs-fill *)` — the vetted form and quote scripts, through the `bbs-tools` launcher, which runs only allow-listed scripts. Since `bbs-sales` 0.16.0 the skills call `bbs-sales`' own launcher by path instead, approved by its fill-gate hook, not by this rule; the rule and `bbs-tools` stay until PR B retires them (see "Form scripts: a hook, not a rule" below) (since 2026-10-16 that list includes the Business Central item-entry script; the rep's named sign-off on its review sheet is the gate, see "Business Central writes" below; since 2026-11-10 it includes the desk-memory writer, see "Desk memory notes" below); the read-only Grainger MCP and BC MCP Custom API tools; Outlook **draft** creation and editing. Since 2026-10-13 (Parker in session, with `agent-team`): the steward's session tools — `Agent` (subagents), and the cloud session tools `create_session`, `send_message`, `get_session`, `list_sessions`, `list_events`, `get_event`, `set_session_title`, `set_session_tags`, `subscribe_pr_activity`, `unsubscribe_pr_activity` under the `mcp__claude-code-remote__` prefix — so a `project-steward` session can launch child sessions, read their transcripts, and be woken by PR events without a prompt per step. An allow rule cannot be scoped to one skill, so these apply to every session on the machine; Rex's review of PR #63 flagged that and Parker ruled it stands (2026-10-13, `docs/STEWARD.md`): these tools cannot send, order, or write to a system of record. The irreversible or loop-capable ones went to `ask` instead: `interrupt_session`, `send_later` (it wraps `create_trigger`, so each firing could schedule the next), `list_triggers`, `delete_trigger` (deletes every session the routine started). `create_trigger` and `archive_session` stay on the default prompt. The prefix is the one observed in a claude.ai cloud session on 2026-10-13; confirm it in `/permissions` on a rep machine after the first paste, and fix it here if a desktop session names the server differently. Bare `Read` "matches all file reads" (permissions docs, *Match all uses of a tool*; checked 2026-10-02): Claude Code reads any file the person can open without a prompt, the synced MASTER library included, and also `~/.ssh`, browser profiles and other projects. Whether to narrow it is OPEN (`docs/STEWARD.md`, 2026-10-02). **Never** `Bash(python:*)` or a path-pattern rule: a `*` matches anything, so such a rule would let a crafted command run arbitrary Python past auto mode Since 2026-12-01 the read-only Grainger and Business Central tools are also listed under the prefix a cloud session uses (see "Read-only connector tools: allowed on the cloud prefix too"). | Fewer prompts on the actions that cannot break anything, and auto mode no longer stops a rep mid-packet (Kim, 2026-10-01) |
+| `permissions.ask` | Since 2026-10-13 the steward's interrupt, one-shot check-in and routine-delete session tools (see allow). Push, PR create, PR merge (back in `ask` 2026-11-13, superseding R1's deny; see "A merge waits for Parker's Allow"), Vercel deploy; since 2026-11-11 Vercel purchases and domain transfers (`buy_*` and `create_or_transfer_domain` under the `mcp__claude_ai_Vercel__` and `mcp__Vercel__` prefixes, and `buy_domain` and `create_or_transfer_domain` under any prefix; R9 amendment, see "Vercel purchases ask first" below), and the eight Microsoft 365 sends under any prefix (see "Microsoft 365 sends" below); Shopify theme push; Outlook calendar event create/update/delete, which email invites, updates and cancellations to attendees (Parker, 2026-10-01); since 2026-10-02 the Outlook and Teams send-class tools (send, forward, meeting responses, inbox rules, auto-replies, the three Teams sends; also `ask` in the admin console), so Claude can send but every send waits for a person's Allow (Parker, 2026-10-02) Since 2026-12-01: deploy, promote and rollback through the Vercel connector; a merge or a draft flip made with `gh api`; Sales CRM record updates; Supabase SQL and migrations; Shopify GraphQL mutations; QuickBooks invoice and estimate create, update and delete (see "Deploys, `gh api` merges and connector writes ask first"). | Plan → approve → execute is doctrine; this makes the tool enforce it |
+| `permissions.deny` | `rm -rf`, force-push, hard reset, `gh repo delete`, reading `.env` files: `Read(**/.env)` and siblings cover the session folder and below, and since 2026-10-02 `Read(~/**/.env)` and siblings cover the whole home folder (Parker, ruling (c)); a `.env` outside both (elsewhere on `C:\` outside the home folder, or on another drive) is not covered Since 2026-12-01, auto-merge through `gh api`. | The irreversible actions and the secret files, plus the send-class tools that stay off: Outlook `send_draft` (its Allow prompt shows only a message id, not the email; Parker, 2026-10-02), SignNow invites and QuickBooks estimate/invoice/payment-link sends. Since 2026-11-10, the GitHub auto-merge tools; since 2026-11-13, `gh pr merge` with `--auto` or `--admin` (see "A merge waits for Parker's Allow" below; plain merges are in `ask`). Since 2026-10-02 (Parker, connector access; kept by R9, 2026-11-10): every QuickBooks `qbo_payroll_*` tool, for everyone, admins included. Since 2026-11-11, `mcp__*__` globs back up the payroll and send denies, because a connector's tool prefix differs by surface (see "Payroll and send denies: which names are verified" below). 65 deny entries in all. The Outlook and Teams sends are in `permissions.ask` (row above). Deny rules apply in auto mode too, before its classifier, and hold over users' mods. `Read(**/.env)` does not block `.env.example` |
 | `env.CAVEMAN_DEFAULT_MODE=off` | Caveman stays off until a rep types `/caveman` | The plugin's own default is `full`; without this every rep session — including customer-email drafting — would start terse |
 | `env.CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS=600000` | Plugin and marketplace clones get ten minutes, not the 120 s default | A large plugin overran 120 s on a laptop whose antivirus scans every file. Moved here from the bootstrap's saved copy (2026-10-01) so it lives in one place; the bootstrap still sets it for its own install run |
 | `env.CLAUDE_CODE_PACKAGE_MANAGER_AUTO_UPDATE=1` | A winget- or Homebrew-installed Claude Code updates itself | A native install ignores it. Moved from the Windows bootstrap's saved copy (2026-10-01) |
@@ -270,8 +270,9 @@ if they return. The reads (`get_purchase_quote`, `get_domain_price`, `get_order`
 The `buy_*` globs are scoped to the Vercel server, never `mcp__*__buy_*`, which could
 catch another connector's purchase tool. The two any-prefix rules name the exact tool, so
 they reach only a tool of that name. No deny rule matches any of these names (deny would
-win and turn a purchase into a refusal), and nothing matches a Supabase tool: Supabase stays
-fully allowed. Set the same two tools to `ask` in the admin console too (ADMIN-RUNBOOK §3).
+win and turn a purchase into a refusal), and none of these rules matches a Supabase tool.
+(Since 2026-12-01 two Supabase write tools ask first under their own rules; see "Deploys,
+`gh api` merges and connector writes ask first" below.) Set the same two tools to `ask` in the admin console too (ADMIN-RUNBOOK §3).
 
 ## Microsoft 365 sends: ask on every prefix (2026-11-11)
 
@@ -319,7 +320,7 @@ After the re-paste, confirm in `/permissions` on Parker's machine that the merge
 listed under ask and the auto-merge tools under deny, and in one cloud session that asking
 Claude to merge a cleared test PR shows an Allow prompt rather than a refusal.
 
-**What it does not cover.** `gh api` (a `PUT .../pulls/<n>/merge` call), `git push` to
+**What it does not cover.** `git push` to
 `main`, and any GitHub tool on a surface managed settings do not reach (the Desktop
 **chat** window and Cowork; see "What is deliberately not here"). `git push` stays in
 `ask`; branch protection on `main` (a required PR and the `invariants` check) is the
@@ -327,14 +328,80 @@ control there. Nor does it cover the GitHub MCP tools that write commits straigh
 branch: `push_files`, `create_or_update_file`, and `update_pull_request_branch`. Pointed at
 `main`, those are stopped only by branch protection on `main` with admin bypass **off**
 (agents act as Parker's own account, an admin, so with bypass on they would pass); that
-setting is the backstop for every path in this paragraph. Taking a PR out of draft (`gh pr ready`, `update_pull_request`) is not a
-merge and is not gated here; `AGENTS.md` and the agent files leave it to Parker.
+setting is the backstop for every path in this paragraph. Taking a PR out of draft with `gh pr ready` or `update_pull_request` is not a
+merge and is not gated here; `AGENTS.md` and the agent files leave it to Parker. Since
+2026-12-01 a merge or a draft flip made through `gh api` does ask; see "Deploys, `gh api`
+merges and connector writes ask first" below.
 
 **Where it reaches.** Server-managed settings from the admin console reach Anthropic-hosted
 cloud sessions (web, mobile, and cloud sessions started from Desktop), except Claude Tag
 sessions; a device-deployed `managed-settings.json` does not reach them (*settings*,
 "Settings in cloud sessions"; *model-config*, "Surface coverage"; checked 2026-11-10).
 Nothing reaches any machine until Parker re-pastes this file in the admin console.
+
+## Deploys, `gh api` merges and connector writes ask first (2026-12-01)
+
+Ruling (Parker, in session, 2026-12-01: "ok yes add all suggrsted", on a list of gaps found
+while shipping the Business Central value-entries work; `docs/STEWARD.md`, rulings register).
+Each rule below is in `permissions.ask`: the action stays allowed and waits for a person's
+Allow. Nothing here is a deny except the last row.
+
+**Why now.** In one cloud session on 2026-11-25 and 2026-12-01 an agent deployed the Business
+Central connector to production twice through the Vercel connector with no prompt from this
+file (`Bash(vercel deploy:*)` gates the CLI only), and merged a pull request through the
+GitHub connector. The org has since retired the built-in GitHub connector for cloud sessions,
+which leaves `gh api` as the merge path there, and "A merge waits for Parker's Allow" above
+did not cover `gh api`. Only the session's own auto-mode check stopped that merge.
+
+| Rule | Covers | Name status |
+|---|---|---|
+| `mcp__*__create_deployment`, `mcp__*__request_promote`, `mcp__*__request_rollback` | A production (or preview) deploy, a promote and a rollback through the Vercel connector, on any prefix | **Verified** tool names: a claude.ai cloud session listed all three under `mcp__Vercel__`, 2026-12-01; `create_deployment` was called there. One `*`, exact tool name |
+| `Bash(gh api *pulls/*/merge*)` | A merge by REST call (`gh api -X PUT repos/<o>/<r>/pulls/<n>/merge`) | Wildcard reasoning, not yet tested live. The call that was made on 2026-12-01 has this shape |
+| `Bash(gh api *ready_for_review*)` | Taking a PR out of draft by REST call (`.../pulls/<n>/ccr/ready_for_review`) | Wildcard reasoning, not yet tested live |
+| `mcp__*__crm_update_record` | A write to the Sales CRM (Dynamics 365) | **Verified** tool name in a cloud session's list (`mcp__BBS_Sales_CRM_MCP__crm_update_record`), 2026-12-01 |
+| `mcp__*__execute_sql`, `mcp__*__apply_migration` | SQL and schema changes on Supabase, the catalog of record | **Verified** tool names under `mcp__Supabase__`, 2026-12-01 |
+| `mcp__*__graphql_mutation` | Any Shopify admin write that goes through GraphQL | **Verified** tool name under `mcp__Shopify__`, 2026-12-01 |
+| `mcp__*__qbo_sales_create_invoice`, `…batch_create_invoice`, `…update_invoice`, `…delete_invoice`, `…create_estimate`, `…update_estimate`, `…delete_estimate` (seven rules, each written out in full in the file) | Creating, changing and deleting QuickBooks invoices and estimates. The four `qbo_sales_send_…` tools stay denied | **Verified** tool names under `mcp__Intuit_QuickBooks__`, 2026-12-01 |
+| `Bash(gh api *auto_merge*)` (**deny**) | Auto-merge by REST call (`.../pulls/<n>/ccr/auto_merge`), to match the MCP and `gh pr merge --auto` denies | Wildcard reasoning, not yet tested live |
+
+**Known cost of `mcp__*__execute_sql`.** Supabase has one SQL tool for reads and writes, and a
+rule cannot tell a `SELECT` from an `UPDATE`. Every catalog query through that tool now waits
+for an Allow, including the read-only ones the `bbs-website` agents run. That reverses "Supabase
+stays fully allowed" (R9 amendment, 2026-11-11) for these two tools only. If the prompts cost
+more than they protect, the fix is to drop this one rule and rely on the read-only connection
+named in the Connectors table, not to move it to allow.
+
+**What these do not cover.** A QuickBooks recurring invoice, a duplicate, a payment link and
+the settings tools; Shopify writes that have their own tool (`set-inventory`,
+`create-discount`, `theme_publish` and others; `theme_publish` is in open PR #107); Supabase
+project, branch and edge-function tools; Vercel environment-variable, domain and project
+tools; and a merge made through `gh api graphql`, which carries no `pulls/<n>/merge` path
+for the rule to match. Branch protection on `main` remains the backstop for merges.
+
+**The admin console.** Per-tool connector settings in the console apply on the surfaces this
+file does not reach (the Desktop chat window, Cowork). Set the same tools to **ask** there
+too (`docs/ADMIN-RUNBOOK.md` §3).
+
+## Read-only connector tools: allowed on the cloud prefix too (2026-12-01)
+
+The read-only Grainger and Business Central tools were allowed only under
+`mcp__claude_ai_BBS_Grainger_MCP__` and `mcp__claude_ai_BC_MCP_Custom_API__`. A claude.ai
+cloud session names the same servers without `claude_ai_`, so there the allow rules matched
+nothing and each read prompted. `permissions.allow` now also carries the six Grainger tools
+under `mcp__BBS_Grainger_MCP__` and the eleven Business Central tools under
+`mcp__BC_MCP_Custom_API__`, each written out in full (no glob in an allow rule: a glob
+there would also allow a same-named tool on a server a person added).
+
+| Rules | Name status |
+|---|---|
+| 6 × `mcp__BBS_Grainger_MCP__grainger_<tool>` | **Verified**: all six in a cloud session's tool list, 2026-12-01 |
+| 10 × `mcp__BC_MCP_Custom_API__bc_<tool>` (all but the summary) | **Verified**: in a cloud session's tool list and called there, 2026-11-25 and 2026-12-01 |
+| `mcp__BC_MCP_Custom_API__bc_value_entries_summary` | **Inferred**: the tool is live on the connector (version 1.3.0, 2026-12-01) but that session's tool list predated it |
+
+A cloud session can also name a server by an id (`mcp__0af04a37-…__`, seen 2026-11-10). Those
+sessions still prompt on these reads; an id is per-connection and cannot be listed here.
+
+After this change: 64 allow, 54 ask and 66 deny entries.
 
 ## Desk memory notes: no Allow click to save one (2026-11-10, R7 A3)
 
@@ -460,6 +527,9 @@ through the managed `env` block; a rep turns it on per session with `/caveman li
 
 ## Pending paste (2026-11-17)
 
+- The 2026-12-01 permission rules ("Deploys, `gh api` merges and connector writes ask first"
+  and the cloud-prefix allows) reach no session until Parker re-pastes this file in the admin
+  console, and the console's per-tool settings need the matching **ask** changes.
 - The `claudeMd` change in `bbs-managed-settings.json` (outcome records live in the desk's
   outcome ledger: the CA desk's `quote-log.md` or Bechtel Sentinel's hand-kept
   `learning/quote-log.md`; RFQ working state for each desk with a profile is the deal
