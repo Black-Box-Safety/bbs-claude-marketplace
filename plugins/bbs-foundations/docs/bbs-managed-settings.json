@@ -58,6 +58,7 @@
       "mcp__claude_ai_BC_MCP_Custom_API__bc_list_open_sales_orders",
       "mcp__claude_ai_BC_MCP_Custom_API__bc_list_unpaid_invoices",
       "mcp__claude_ai_BC_MCP_Custom_API__bc_query_entity",
+      "mcp__claude_ai_BC_MCP_Custom_API__bc_value_entries_summary",
       "mcp__claude_ai_Microsoft_365__outlook_create_draft",
       "mcp__claude_ai_Microsoft_365__outlook_create_reply_draft",
       "mcp__claude_ai_Microsoft_365__outlook_create_reply_all_draft",
