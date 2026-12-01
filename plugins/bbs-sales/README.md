@@ -1,6 +1,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/desk-CA%20state%20business%2C%20both%20directions-051c2c" alt="California state business, both directions">
-  <img src="https://img.shields.io/badge/skills-22-b19800" alt="22 skills">
+  <img src="https://img.shields.io/badge/skills-23-b19800" alt="23 skills">
   <img src="https://img.shields.io/badge/pricing-at%20cost%20on%20CA%20schedules-2dd4bf" alt="At cost on CA schedules">
 </p>
 
@@ -53,8 +53,8 @@ California's SB revenue threshold and is not a California small business.
 solicitations by NAICS code or agency, with a column saying whether BBS can respond to each
 set-aside as an SDVOSB, VOSB and federal small business. Its partner, `usaspending-awards`,
 reads past federal contract awards: who won under a NAICS code or at an agency, top vendors,
-reported subawards, and BBS's own award history. Both only read; neither bids, registers or
-writes to the CRM, and both say SDVOSB, never DVBE. BBS's federal codes are in canon.
+reported subawards, and BBS's own award history. `public-spend-research` is the local and state counterpart: a department's payments, contracts and co-op vehicles from public records, ending in a sourced spend profile and a records-request draft. All three only read; none bids, files, registers or
+writes to the CRM, and the two federal ones say SDVOSB, never DVBE. BBS's federal codes are in canon.
 
 An order that has already been taken is not this plugin's work. A wrong item, a short
 shipment, a price discrepancy on the PO — those go to `bbs-back-office`.
@@ -256,8 +256,9 @@ Agents:
 - `supplier-scout` — supplier options for an item BBS has never sourced; dispatched by `bbs-sourcing` step 5c or directly ("find supplier options for MSA 10082709").
 - `sal` — territory launch and account expansion: tiered launches, displacement and win-back campaigns, multi-threading, and reviewing rep-facing playbooks for whether a rep could execute them.
 - `brenda` — DGS blanket purchase orders end to end: intake, the consolidated BPO tracker, pace against expiry, and the follow-ups that get a facility to spend before its BPO lapses.
+- `paige` — public spend research: who an agency department pays, under which contracts, and when, from open checkbooks, board records, cooperative contracts, announcements and earlier records releases; runs the `public-spend-research` skill and fans out across a list of agencies.
 
-Agents shipped in a plugin ignore `hooks`, `mcpServers` and `permissionMode`; none of these three sets them.
+Agents shipped in a plugin ignore `hooks`, `mcpServers` and `permissionMode`; none of these four sets them.
 
 Intake is an **explicit first gate**, not an unconditional first step: an already-logged RFQ enters at recognition, and an unlogged one that arrives as a request to price puts the order to the rep rather than assuming it. Whether a fresh "the agency emailed asking us to quote these" is filed first or priced first is an open ruling for Parker, and the command is built so either answer lands without a rebuild.
 
