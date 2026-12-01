@@ -1420,7 +1420,7 @@ Write it up with evidence and move to the next slice. Do not idle.
   - In `ask`: the Vercel connector's deploy, promote and rollback; a merge or a draft flip made
     with `gh api`; `crm_update_record`; Supabase `apply_migration`; Shopify
     `graphql_mutation`; QuickBooks invoice and estimate create, update and delete. In `deny`:
-    auto-merge through `gh api`. In `allow`: the Grainger and Business Central read tools under
+    auto-merge through `gh api`, REST or GraphQL. In `allow`: the Grainger and Business Central read tools under
     the prefix a cloud session uses.
   - **No ask on a read.** The first draft also put Supabase `execute_sql` in `ask`, which would
     have prompted on every catalog lookup. Parker, same session: "remove the supabase swql
