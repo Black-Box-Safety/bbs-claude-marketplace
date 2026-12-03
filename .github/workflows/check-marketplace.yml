@@ -107,8 +107,10 @@ jobs:
       - name: RFQ record parser tests
         run: python3 -m unittest discover -s plugins/bbs-sales/scripts/tests
 
-      # The desk-registry checker's own cases (check_desk_registry in scripts/check_marketplace.py).
-      - name: Desk registry checker tests
+      # The desk-registry checker's own cases (check_desk_registry in scripts/check_marketplace.py),
+      # and test_pymupdf_window.py: every copy of the PyMuPDF window (bootstraps, Cursor pin,
+      # pip lines, the skill-tests matrix below) matches fill_ca_forms.PYMUPDF_SPEC.
+      - name: Desk registry checker and PyMuPDF window tests
         run: python3 -m unittest discover -s scripts/tests
 
       # Desk memory: the writer's refusals (no price, account, cert or contract fact in a note)
@@ -250,6 +252,40 @@ jobs:
             echo "::error::reproduce with the two commands at the bottom of it."
             exit 1
           fi
+
+  # The skill scripts' own tests (pytest collects their stdlib test_*.py files), at both ends
+  # of the PyMuPDF window the California form fill is verified on (fill_ca_forms.PYMUPDF_SPEC):
+  # the floor on the Python 3.9 a Mac's command-line tools carry, and the newest inside the
+  # window on 3.12, what every other rep machine installs. Outside the window main() stops, the
+  # packet tests skip, and test_installed_pymupdf_is_inside_the_verified_window fails once. To
+  # try a PyMuPDF past the ceiling, run the suite on it: test_packet_c.py's PD 843 and STD 204
+  # tests are the two defects 2.x has. scripts/tests/test_pymupdf_window.py holds these values.
+  # Python 3.9 is past end of life: actions/setup-python publishes it for Ubuntu 22.04 and 24.04
+  # only, never for the 26.04 image ubuntu-latest now is, so that leg names its image.
+  skill-tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python: "3.9"
+            pymupdf: "pymupdf==1.26.5"
+          - os: ubuntu-latest
+            python: "3.12"
+            pymupdf: "pymupdf>=1.26.5,<2"
+    name: skill tests (Python ${{ matrix.python }}, ${{ matrix.pymupdf }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the skill scripts' libraries
+        run: pip install --quiet pytest pypdf openpyxl msal msal-extensions "${{ matrix.pymupdf }}"
+      - name: Skill test suite
+        run: |
+          python3 -c "import pymupdf; print('pymupdf', pymupdf.VersionBind)"
+          python3 -m pytest -q plugins
 
   # macOS reps run the Bash tool in zsh and use NFD file names: run the hook parity and the
   # bash/zsh differential there too (spec section 8). Windows is covered by merge gate V3.

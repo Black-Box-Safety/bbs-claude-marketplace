@@ -312,8 +312,10 @@ def main():
     fcf = _signing()
     fitz = fcf.fitz  # the engine imports PyMuPDF once, by its current name
     if fitz is None:
-        sys.exit("pymupdf required: python -m pip install pymupdf "
-                 "(Mac: python3 -m pip install --user pymupdf, or use a venv)")
+        sys.exit(f"pymupdf required: {fcf.PYMUPDF_INSTALL}")
+    problem = fcf.pymupdf_problem(fitz)  # the verified window, kept in the engine
+    if problem:
+        sys.exit(f"STOP: {problem}")
     with open(inputs_path, encoding="utf-8") as fh:
         inp = json.load(fh)
     with open(VENDOR_PROFILE, encoding="utf-8") as fh:

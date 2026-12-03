@@ -175,10 +175,10 @@ Do these once per machine. Skipping any one of them shows up as a confusing fail
 **1. Install the PDF libraries.**
 
 ```bash
-pip install pymupdf pypdf
+pip install "pymupdf>=1.26.5,<2" pypdf
 ```
 
-`pymupdf` fills and stamps the forms; `pypdf` reads filled values back out of the archive when the skill mines precedents. No PDF library means no packet.
+`pymupdf` fills and stamps the forms; `pypdf` reads filled values back out of the archive when the skill mines precedents. No PDF library means no packet. PyMuPDF stays below 2.0: from 2.0 it leaves DGS PD 843's broker/agent declaration without a value and ignores the font size on STD 204's payee name, and `fill_ca_forms.py` stops rather than write that packet (`PYMUPDF_SPEC` in that script says why).
 
 **2. Nothing to create — the vendor profile ships with the plugin.**
 
