@@ -15,7 +15,7 @@ was launched.
 **Where each step runs.**
 - **Local-only — the loader** (step "The loader", and the load in step 4). It writes through
   supabase-py with the service key from the clone's `.env`, so it runs on a machine with that
-  clone, never in a cloud session. A cloud session has no service key and is not given one. Do not
+  clone, never in a cloud session, and Claude never reads or asks for that key in one. Do not
   stand in for the loader with hand-written `INSERT`s either: the format normalisation, brand
   aliases and max-discount collapse are tested in the loader, not in SQL.
 - **Any session, cloud included:** reading the discount file (step 1), and, through the Supabase
@@ -112,7 +112,8 @@ The `is_eligible` column lives in migration `018_contract_eligibility.sql`. The 
 block the load on it. To apply it:
 - **Through the connector (any session):** `apply_migration` with the migration's
   `CREATE OR REPLACE VIEW …` as the query and the file's name (`018_contract_eligibility`) as the
-  name. Managed settings ask before it runs. The repo's migration file stays the record.
+  name. Show the SQL and wait for a yes before it runs. The repo's migration file stays the
+  record.
 - **Local alternatives:** `python db/run_migrations.py` on a machine with the clone (it needs the
   database password, which lives only there), or a person pasting the same SQL into the Supabase
   **SQL Editor**.

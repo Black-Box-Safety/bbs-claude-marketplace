@@ -39,7 +39,7 @@ naming canon. Read it before authoring a rule for a new manufacturer.
 - **Local-only — steps 3, 4 and 5:** the generator and the roll drivers are supabase-py scripts
   that read the service key from the bbs-database clone's `.env`, and the Supabase connector has
   no tool that calls an edge function. They run on a machine with that clone, never in a cloud
-  session; there is no key to read there, and none is to be asked for. In a cloud session, finish
+  session, and Claude never reads or asks for that key in one. In a cloud session, finish
   steps 0–2, then hand the dry-run, commit and roll to a person at that machine with the vendor,
   the `manufacturer_id` and the approved rule.
 

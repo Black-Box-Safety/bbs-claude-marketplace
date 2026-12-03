@@ -34,12 +34,12 @@ Shipped 2026-07-22 (Phase 1). Spec: `docs/superpowers/specs/2026-07-22-product-c
 ## Data tools
 
 - **Any session, cloud included — the Shopify connector.** A metafield, metaobject entry or
-  definition change goes through `graphql_query` and `graphql_mutation` (a mutation asks first).
+  definition change goes through `graphql_query` and `graphql_mutation`; show each mutation and wait for a yes before running it.
   Read the connector's `admin-graphql` guide with `use_skill` before the first call.
 - **Local-only — the bulk scripts** (idempotent, dry-run default, `--apply` writes). They read
   `SHOPIFY_STORE_DOMAIN` + `SHOPIFY_ADMIN_API_TOKEN` from the environment of the machine that runs
-  them, so they run only where a person has set that token locally, never in a cloud session; a
-  cloud session has no Shopify token and is not given one.
+  them, so they run only where a person has set that token locally, never in a cloud session.
+  Claude never reads, looks for or asks for a Shopify token in a cloud session.
   - `scripts/setup-manufacturer-metaobjects.mjs` — definition + 46-brand seed; re-run to add brands in bulk
   - `scripts/setup-metafield-definitions.mjs` — the 12 `bbs.*` definitions
   - `scripts/seed-golden-skus.mjs` — 5 test products exercising every render path (pry bar=thin/fallback-brand, First Tactical, Streamlight=key_specs, Paraclete=quote-only+vehicles, ASP=restricted LE)
@@ -47,17 +47,19 @@ Shipped 2026-07-22 (Phase 1). Spec: `docs/superpowers/specs/2026-07-22-product-c
 ## Theme changes: edit, verify, save (the Shopify connector)
 
 - **Read the live theme every time:** `graphql_query` `{ themes(first: 50) { nodes { id name role } } }`
-  and work on the role `MAIN` theme, never a remembered id. It has swapped before; on 2026-12-03 it
-  was "PRIMARY BBS Working Draft".
+  and work on the role `MAIN` theme, never a remembered id or name. It has swapped before.
 - Edit with `theme_bash` on that theme, after reading the connector's `editing-themes` guide with
   `use_skill`. It is rate-limited, so put related reads and edits in one script.
 - Verify with `theme_screenshot` before saving: it shows the pending edits and renders past the
   storefront password. Test all card surfaces: /collections/all, home (featured/preferred strips),
   /search, and a PDP for each golden SKU — one snippet renders everywhere. Desktop and mobile.
+- Before saving, ask whether the live theme is connected to the bbs-shopify GitHub repo; Parker has
+  not yet ruled on it. Connected: say the commit may also write to that branch, and open no second
+  PR. Not connected: after the commit, put the same change on a branch + PR in bbs-shopify (read
+  the changed files back with `theme_bash` and diff them against the branch). Unknown: say so, and
+  commit only on the user's yes.
 - Save with `theme_commit`; it stays off the storefront until `theme_publish`, which runs only after
   a yes in this conversation.
-- Keep git in step: the same change on a branch + PR in the bbs-shopify repo; read the changed
-  files back with `theme_bash` and diff them against the branch.
 
 ## Local CLI path (a desktop that still pushes by hand; never in a cloud session)
 

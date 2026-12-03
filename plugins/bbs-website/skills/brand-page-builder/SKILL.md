@@ -24,16 +24,17 @@ desktop:
 - **Firecrawl connector** — `firecrawl_scrape`, and `firecrawl_search` to find an about page. If
   it is not connected, read the pages with the session's own web tools and say so.
 
-Never ask for, read or paste a Supabase service key, a Shopify token or a Firecrawl key: in a
-cloud session there are none to read. The Shopify CLI is not part of this skill. If a step seems
+In a cloud session, never read, look for, ask for or paste a Supabase service key, a Shopify token
+or a Firecrawl key: the connectors carry the access. The Shopify CLI is not part of this skill. If a step seems
 to need a key or the CLI, stop and say which step; do not improvise a workaround.
 
 ## Assumes already in place
 - Store `bbs-supabase-test.myshopify.com`.
 - **The live theme is read, never remembered.** Before any theme work, run `graphql_query`
   `{ themes(first: 50) { nodes { id name role } } }` and work on the theme whose role is `MAIN`;
-  name it to the user. On 2026-12-03 that was "PRIMARY BBS Working Draft". The "BBS — Field
-  Manual" theme this skill used to name is unpublished, so a change to it reaches no buyer.
+  name it to the user. The live theme has changed before, so a theme id or name written in any
+  document, this one included, is never the one to edit; a change to an unpublished theme reaches
+  no buyer.
 - Built 2026-06-07 and still in the live theme on 2026-12-03: `snippets/brand-hero.liquid` (the
   navy hero; reads `collection.metafields.brand.*`, accent colour with a contrast guard, logo on a
   white chip), the `main-collection.liquid` guard (renders brand-hero when `brand.overview` is
@@ -104,17 +105,25 @@ that vendor already exist in the store (otherwise the smart collection is empty 
 8. **Mirror to Supabase** `manufacturers` with `execute_sql`: set the enriched fields +
    `shopify_collection_id`, `shopify_synced_at`, `brand_color`, `hero_image_url`, `profile_*`.
    Show the `UPDATE` and wait for a yes; it writes the catalog of record.
-9. **Wire the nav.** The Brands roster lives in theme **settings**, not in Liquid. Find every copy
-   with `theme_bash` `grep -rn brand_handles sections templates config`. On 2026-12-03 the live
-   values were in `sections/header-group.json` and `templates/page.brands.json`; the `default:`
-   strings in `sections/header.liquid` and `sections/brand-index.liquid` are fallbacks, and
-   editing only those changes nothing. Add `<handle>` to each full roster with `jq` (strip a
-   leading `/* … */` comment first), keeping that list's existing order. Add it to
-   `featured_brand_handles` (the curated ~10 in the header menu) only if Parker asks.
+9. **Wire the nav.** The Brands roster lives in theme **settings**, not in Liquid. Two lists hold
+   the full roster: `brand_handles` in `sections/header-group.json` and in
+   `templates/page.brands.json`. Add `<handle>` to both with `theme_bash` and `jq` (strip a leading
+   `/* … */` comment first), keeping each list's existing order. First run
+   `grep -rn brand_handles sections templates config`; if a third file holds a value, stop and ask
+   rather than guess which list it is. The `default:` strings in `sections/header.liquid` and
+   `sections/brand-index.liquid` are fallbacks, and editing them changes nothing. Leave the two
+   curated lists alone unless Parker asks: `featured_brand_handles` (the header's featured brands)
+   and the "Top Brands" list in `sections/footer.liquid`.
 10. **Check, save, publish, then point the metaobject at the logo.** Steps 5 and 9 are pending
     edits on the `MAIN` theme; nothing is on the storefront yet.
     - `theme_screenshot` `/collections/<handle>` (desktop and mobile) and `/pages/brands`, and look
       at the pixels before saving.
+    - **Ask about git before saving.** Parker has not yet ruled whether the live theme is
+      connected to the bbs-shopify GitHub repo. Ask the user. If it is connected, say that the
+      commit may also write to the connected branch, and open no second PR for the same change.
+      If it is not, the change also goes into bbs-shopify on a branch + PR after the commit (read
+      the changed files back with `theme_bash` and diff them against the branch). If nobody in the
+      conversation knows, say so and commit only on the user's yes.
     - `theme_commit` with a one-line description. Read the `saved` and `not saved` lines.
     - Name the theme and ask the user whether to publish. Call `theme_publish` only after a yes
       in this conversation; a commit on the live theme stays off the storefront until then.
@@ -123,8 +132,6 @@ that vendor already exist in the store (otherwise the smart collection is empty 
       (`metaobjectUpsert`; look it up with `graphql_schema` first). Set only `logo_asset` unless
       the user supplies the entry's other fields, such as lead time or quote-only; never invent
       them. Written earlier, it would point every card at a missing file.
-    - Keep git in step: bring the same theme change into the bbs-shopify repo on a branch + PR
-      (read the changed files back with `theme_bash` and diff them against the branch).
 11. **VERIFY VISUALLY (definition of done).** `theme_screenshot` the live page again and actually
     look at it: logo in true colour on its white chip, hero image, stats, card logos in the
     product grid, no broken image. The tool renders the theme directly, with no storefront

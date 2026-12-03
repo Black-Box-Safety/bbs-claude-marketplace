@@ -152,9 +152,9 @@ we can** (Parker, in session, 2026-12-03; recorded in the marketplace repo's rul
 Supabase, Shopify
 and Firecrawl are reached through their connectors: `execute_sql` and `apply_migration` for the
 catalog, `graphql_query` / `graphql_mutation` and `theme_bash` / `theme_screenshot` /
-`theme_commit` / `theme_publish` for the storefront, `firecrawl_scrape` for pages. A cloud session
-has no Supabase service key, Shopify token or Firecrawl key to read, and a skill never asks for
-one. What a connector cannot do (bulk ETL through supabase-py, the Shopify CLI, edge-function
+`theme_commit` / `theme_publish` for the storefront, `firecrawl_scrape` for pages. In a cloud
+session a skill never reads, looks for or asks for a Supabase service key, a Shopify token or a
+Firecrawl key. What a connector cannot do (bulk ETL through supabase-py, the Shopify CLI, edge-function
 calls from the roll drivers) runs on a machine with the `bbs-database` or `bbs-shopify` clone and
 its local credentials, and each skill labels those steps local-only.
 
@@ -326,8 +326,8 @@ Archivo, JetBrains Mono. Quote SLA 48 hours. CA sales tax ~7.75%, F.O.B. Destina
 | MRO LPA `7-25-51-02.03` (96 places) vs `-52-` (10 places) | `-51-`. Fix `bbs-agent` |
 | "CA SB & DVBE … 5% SB preference" (`ca-quote-hub`, signature block) vs "NOT SB-certified" (`bbs-shopify` canonical facts, storefront doctrine) | ~~2026-09-02: SB/DVBE is correct, claim the §1204 preference; fix the `bbs-shopify` line~~ — **superseded 2026-09-22.** Parker ruled in session that OSDS 2009473 is **DVBE only** and BBS is **not** SB in California, having passed the state SB revenue threshold. So: no §1204 preference on CA bids; §1202 DVBE incentive unchanged; the `bbs-shopify` line was right about California and stays. BBS *is* small business federally — see "Small-business status is channel-dependent" above, which is the home of this fact |
 | HQ "San Diego" vs "El Cajon" | El Cajon |
-| Theme "BBS — Field Manual" vs "Copy of BBS — Field Manual" id `160937935099` | ~~The id wins~~ — **neither, checked 2026-12-03.** The Shopify Admin API reported both as unpublished and "PRIMARY BBS Working Draft" (`187874771195`) as `MAIN`. Ruling: the live theme is read each time (Storefront row above), never remembered |
-| Shopify `--only`: "always" vs "never for new files" | Both true, for the Shopify CLI on a desktop: `--only` for edits, full push when adding files, always from `theme/`. A cloud session has no CLI token and edits through the connector's theme tools instead |
+| Theme "BBS — Field Manual" vs "Copy of BBS — Field Manual" id `160937935099` | ~~The id wins~~ — **neither, checked 2026-12-03.** The Shopify Admin API reported both as unpublished and "PRIMARY BBS Working Draft" (`187874771195`) as `MAIN`. Resolved 2026-12-03 from the Admin API: the live theme is read each time (Storefront row above), never remembered |
+| Shopify `--only`: "always" vs "never for new files" | Both true, for the Shopify CLI on a desktop: `--only` for edits, full push when adding files, always from `theme/`. A cloud session does not use the CLI; it edits through the connector's theme tools |
 | Line caps "~120" vs "~200" | 150, hard |
 | Same skill, two names (`bbs-price-list-cleaner` / `price-list-cleaner`; two different `ca-rfq-intake`) | One name per behaviour. Two skills with one name is worse than a missing skill: it fails silently with a plausible answer |
 | Two things named `bbs-ops`: the org repo `Black-Box-Safety/bbs-ops` and the website plugin | Resolved 2026-09-02: the plugin is now `bbs-website` (install `bbs-website@bbs-claude-marketplace`); `bbs-ops` names only the repo |

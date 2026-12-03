@@ -1460,12 +1460,15 @@ Write it up with evidence and move to the next slice. Do not idle.
     `brand-page-builder`'s logo and nav steps were rewritten to match.
   - **Controls unchanged.** `Bash(shopify theme push:*)` stays in `ask`: a desktop can still
     push. The connector's publish gate is `theme_publish`, which refuses without the user's yes
-    in the conversation and is proposed for `ask` in open PR #107.
+    in the conversation and is proposed for `ask` in open PR #107. The managed-settings `ask` on
+    `apply_migration` and `graphql_mutation` (ruled 2026-12-01) is not yet in effect, so the
+    skills themselves show each one and wait for a yes; no skill says managed settings ask for them.
   - **Open for Parker.** (a) Is the live theme synced to the bbs-shopify GitHub repo? If it is,
-    a `theme_commit` already lands in git, and the "same change on a branch + PR in bbs-shopify"
-    step in `brand-page-builder` and `product-page` duplicates it. (b) Should `theme_commit`
-    ask? It writes a saved theme version with no undo, though on the live theme nothing reaches
-    buyers before `theme_publish`.
+    a `theme_commit` may already land in git, and a second branch + PR would duplicate it. Until
+    he rules, `brand-page-builder` and `product-page` ask the user before each `theme_commit`,
+    open a bbs-shopify PR only when the theme is not connected, and commit on the user's yes when
+    nobody knows. (b) Should `theme_commit` ask? It writes a saved theme version with no undo,
+    though on the live theme nothing reaches buyers before `theme_publish`.
 ---
 
 Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-12-03.

@@ -22,8 +22,8 @@ the path once if it isn't obvious from the working directory.
   and they move thousands of rows: `products` holds about 22k and `shopify_sync_queue` about 80k.
   That is bulk ETL the Supabase connector is not built for (`execute_sql` takes one SQL string per
   call, about 2 MB at most, and the staging, diff and supersede logic lives in `import.py`). They
-  run on a machine with the clone, never in a cloud session; a cloud session has no service key and
-  is not given one.
+  run on a machine with the clone, never in a cloud session, and Claude never reads or asks for the
+  service key in one.
 - **Any session, cloud included — through connectors:** Stage 1 (cleaning the file), every
   verification query below with the Supabase connector's `execute_sql` (project
   `oaqkueputgaweojcpaim`), adding a brand-new manufacturer row, and a single manufacturer's brand
