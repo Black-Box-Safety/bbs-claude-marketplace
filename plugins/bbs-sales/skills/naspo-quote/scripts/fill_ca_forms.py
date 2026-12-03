@@ -143,6 +143,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 
 try:
     import fitz  # PyMuPDF
@@ -723,6 +724,90 @@ def prepare(spec):
     return sigs, ctx
 
 
+# --- Reading and writing the PDF files themselves ------------------------------
+# Windows will not rename over, or delete, a file that any process still holds
+# open; Linux and macOS allow both, so a lock bug passes every test there and only
+# shows up on a rep's machine. bbs-sales 0.16.10 shipped one: PyMuPDF still held
+# a Packet B scratch copy it had read by path, so every signed run on Windows died
+# at the last move ("Access is denied", then "in use") with no packet written.
+# Two rules, shared by every CA form script (this one, fill_obs_packet.py,
+# fill_packet_c.py), so the next one cannot get it wrong:
+#   1. PyMuPDF never opens a packet by path: open_pdf() hands it the bytes.
+#   2. A finished PDF reaches its folder only through write_pdf(): one scratch
+#      copy beside it, one os.replace that waits out a brief lock (virus scan,
+#      OneDrive sync), and a STOP that names the file if the lock never clears.
+REPLACE_ATTEMPTS = 8      # waits 0.25 s, 0.5 s, ... about 7 s in all
+REPLACE_BACKOFF_S = 0.25
+
+
+def open_pdf(path):
+    """Open a PDF from its bytes, so PyMuPDF holds no OS handle on the file."""
+    with open(path, "rb") as f:
+        data = f.read()
+    return fitz.open(stream=data, filetype="pdf")
+
+
+def _replace(src, dst):
+    for attempt in range(1, REPLACE_ATTEMPTS + 1):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError as e:
+            if attempt == REPLACE_ATTEMPTS:
+                sys.exit(f"STOP: could not write {dst} ({e}). Another program has it "
+                         f"open: close it in any PDF viewer or browser tab, let OneDrive "
+                         f"finish syncing, and run again. Nothing was written there.")
+            time.sleep(REPLACE_BACKOFF_S * attempt)
+
+
+def discard(path):
+    """Remove a scratch file if it is there. Never raises: a scratch file that
+    cannot be deleted must not hide the error that stopped the run."""
+    if not os.path.exists(path):
+        return
+    try:
+        os.remove(path)
+    except OSError as e:
+        print(f"note: could not delete the scratch file {path} ({e}); it is safe to "
+              f"delete by hand.", file=sys.stderr)
+
+
+def write_pdf(path, data):
+    """Put a finished PDF (bytes) at path in one step. A half-written file never
+    sits under the final name, and an old copy is replaced only by a whole one."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "wb") as f:
+            f.write(data)
+        _replace(tmp, path)
+    finally:
+        discard(tmp)
+
+
+def utf8_output():
+    """Print in UTF-8, whatever Windows would pick.
+
+    Windows gives a piped stdout (how Claude Code runs a script) the ANSI code
+    page, cp1252, which has no ⚑: the first flagged signature line would crash
+    the run with a traceback after the packet is written, and the rep would
+    never see the flags. UTF-8 encodes everything, so the worst case is a
+    garbled symbol, never a crash.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+
+def read_json(path):
+    """Load a JSON file as UTF-8. Without an explicit encoding, Windows reads it
+    as cp1252, and a dash or a curly apostrophe in inputs.json lands on the
+    packet as "â€"" -- a wrong value on a binding document, with no error.
+    utf-8-sig also accepts the byte-order mark Notepad can add."""
+    with open(path, encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
 def _stamp(page, rect, img_path, dx, dy, max_h=22):
     px = fitz.Pixmap(img_path)
     h = min(rect.height * 1.6, max_h)
@@ -860,7 +945,7 @@ def fill_form(spec, sig_paths, src_dir, out_dir, master_root=None, ctx=None):
     checks each signature's page before writing anything to the document.
     """
     sig_paths = check_signatures([spec], sig_paths, master_root)
-    doc = fitz.open(os.path.join(src_dir, spec["src"]))
+    doc = open_pdf(os.path.join(src_dir, spec["src"]))
     index = _widget_index(doc)
     validate_fields(spec, index)
     kept = check_prefilled(spec, index)
@@ -924,17 +1009,17 @@ def fill_form(spec, sig_paths, src_dir, out_dir, master_root=None, ctx=None):
                              f"field {name!r} not found")
 
     out = os.path.join(out_dir, spec["out"])
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    doc.save(out)
+    data = doc.tobytes()
     doc.close()
+    write_pdf(out, data)
     return out, unapplied, kept
 
 
 def main():
+    utf8_output()
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    with open(sys.argv[1]) as f:
-        spec = json.load(f)
+    spec = read_json(sys.argv[1])
     src_dir, out_dir = spec["src_dir"], spec["out_dir"]
     try:
         sigs, ctx = prepare(spec)
@@ -961,8 +1046,8 @@ def main():
         os.makedirs(out_dir, exist_ok=True)
         for form in spec["forms"]:
             dest = os.path.join(out_dir, form["out"])
-            os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
-            shutil.move(os.path.join(staging, form["out"]), dest)
+            with open(os.path.join(staging, form["out"]), "rb") as f:
+                write_pdf(dest, f.read())
             print("wrote", dest)
     finally:
         shutil.rmtree(staging, ignore_errors=True)

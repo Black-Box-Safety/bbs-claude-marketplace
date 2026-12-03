@@ -19,6 +19,9 @@ The script:
   4. Adds 4 text annotations for the company-name lines that have no AcroForm
      field (OBS 4007(B) Business Name, Line-Item Worksheet Business Name,
      CalRecycle 74 Contractor/Company Name, STD 204 Section 1 NAME).
+  5. Stamps the delegates' signature images, all in memory, and writes the
+     packet once, at the end, through fill_ca_forms.write_pdf(). No scratch copy
+     ever sits in the deal folder, and a run that stops writes nothing.
 
 Design notes (why it's built this way):
   - The rep (contact person) and the SIGNER are separate inputs. The rep names
@@ -49,10 +52,10 @@ Design notes (why it's built this way):
     left blank (a blank form can disqualify the bid), so we always certify.
 """
 
+import io
 import json
 import sys
 import os
-import time
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # .../plugins/bbs-sales/skills/ca-form-filler -> .../plugins/bbs-sales
@@ -89,7 +92,7 @@ def load_profile():
     the other.
     """
     try:
-        with open(VENDOR_PROFILE) as f:
+        with open(VENDOR_PROFILE, encoding="utf-8") as f:
             vp = json.load(f)
     except FileNotFoundError:
         sys.exit(f"vendor profile not found at {VENDOR_PROFILE}. It ships with the "
@@ -804,8 +807,8 @@ def resolve_value(name, spec, value):
     return value, None, None
 
 
-def fill_acroform(blank_pdf, field_values, output_pdf):
-    """Fill the packet's AcroForm fields.
+def fill_acroform(blank_pdf, field_values):
+    """Fill the packet's AcroForm fields and return the filled PDF as bytes.
 
     Done in-process rather than by shelling out to the managed pdf skill:
     this skill ships to reps' machines through the marketplace plugin, where
@@ -867,85 +870,22 @@ def fill_acroform(blank_pdf, field_values, output_pdf):
         writer.update_page_form_field_values(
             writer.pages[page_no - 1], values, auto_regenerate=False)
     writer.set_need_appearances_writer(True)
-    with open(output_pdf, "wb") as f:
-        writer.write(f)
+    buf = io.BytesIO()
+    writer.write(buf)
+    return buf.getvalue()
 
 
-# Windows will not rename over, or delete, a file that any process still holds
-# open. On bbs-sales 0.16.10 every signed run on a rep's Windows machine died
-# here: "Access is denied" moving the signed copy over the .partial, then "in
-# use" deleting it -- the .partial was still open after the PyMuPDF document that
-# read it by path was closed (not reproducible on Linux, which allows the rename).
-# So the packet is never opened by path: PyMuPDF gets the bytes and holds no
-# handle, and each step's result goes through one write that waits out a brief
-# lock from a virus scan or OneDrive sync, and names the file if one never clears.
-REPLACE_ATTEMPTS = 8      # a virus scan or OneDrive sync lets go within seconds
-REPLACE_BACKOFF_S = 0.25  # waits 0.25, 0.5, ... -> about 7 s before giving up
-
-
-def _open_pdf(path):
-    """Open a PDF from its bytes so PyMuPDF holds no OS handle on the file."""
-    import fitz
-    with open(path, "rb") as f:
-        data = f.read()
-    return fitz.open(stream=data, filetype="pdf")
-
-
-def _replace(src, dst):
-    """os.replace, retried while Windows reports the file as locked.
-
-    A lock that never clears stops the run with the file named, instead of a
-    raw WinError, because the usual holder is a PDF viewer the rep can close.
-    """
-    for attempt in range(1, REPLACE_ATTEMPTS + 1):
-        try:
-            os.replace(src, dst)
-            return
-        except PermissionError as e:
-            if attempt == REPLACE_ATTEMPTS:
-                sys.exit(f"STOP: Windows would not let {os.path.basename(src)} replace "
-                         f"{dst} ({e}). Another program has it open: close it in any "
-                         f"PDF viewer or browser tab, let OneDrive finish syncing, and "
-                         f"run again. No packet written.")
-            time.sleep(REPLACE_BACKOFF_S * attempt)
-
-
-def _save_over(doc, path, suffix):
-    """Write doc over path through a scratch copy, then close doc."""
-    data = doc.tobytes()
-    doc.close()
-    tmp = path + suffix
-    try:
-        with open(tmp, "wb") as f:
-            f.write(data)
-        _replace(tmp, path)
-    finally:
-        _discard(tmp)
-
-
-def _discard(path):
-    """Remove a scratch file if it is there. Never raises: a scratch file that
-    cannot be deleted must not hide the error that stopped the run."""
-    if not os.path.exists(path):
-        return
-    try:
-        os.remove(path)
-    except OSError as e:
-        print(f"note: could not delete the scratch file {path} ({e}); it is safe to "
-              f"delete by hand.", file=sys.stderr)
-
-
-def add_annotations(pdf_path, profile):
-    doc = _open_pdf(pdf_path)
+def add_annotations(doc, profile):
+    """Write the company name on the lines that have no AcroForm field."""
     for a in ANNOTATIONS:
         page = doc[a["page"]]
         page.insert_text((a["x"], a["y"]), profile[a["key"]],
                          fontname="helv", fontsize=9, color=(0, 0, 0))
-    _save_over(doc, pdf_path, ".annot.pdf")
 
 
-def stamp_signatures(pdf_path, plan):
-    """Draw each delegate's PNG over its signature line. Returns ⚑ lines.
+def stamp_signatures(doc, plan):
+    """Draw each delegate's PNG over its signature line, on the open packet.
+    Returns ⚑ lines.
 
     A named field that is missing, or a page that reads as a different form
     than the profile says, stops the run (no packet). OBS 1000's field is found
@@ -956,7 +896,6 @@ def stamp_signatures(pdf_path, plan):
     fcf = _signing()
     fcf.fitz = fitz
     table = fcf.load_form_table()
-    doc = _open_pdf(pdf_path)
     flags, errors = [], []
     for ln in plan["lines"]:
         if ln["delegate"] is None or "image" not in ln:
@@ -992,9 +931,7 @@ def stamp_signatures(pdf_path, plan):
             page.delete_widget(w)
             fcf._stamp(page, rect, ln["image"], 2, 0)
     if errors:
-        doc.close()
         sys.exit("STOP: " + "\n".join(errors) + "\nNo packet written.")
-    _save_over(doc, pdf_path, ".sig.pdf")
     return flags
 
 
@@ -1035,6 +972,7 @@ USAGE = ("Usage: python fill_obs_packet.py <blank_packet.pdf> <inputs.json> <out
 
 
 def main():
+    _signing().utf8_output()
     require_dependencies()
 
     if len(sys.argv) == 3 and sys.argv[1] == "--inspect":
@@ -1046,24 +984,26 @@ def main():
     blank_pdf, inputs_path, output_pdf = sys.argv[1], sys.argv[2], sys.argv[3]
 
     profile = load_profile()
-    with open(inputs_path) as f:
-        inp = json.load(f)
+    inp = _signing().read_json(inputs_path)
 
     plan = signing_plan(profile, inp)
     check_images(plan, inp)
     field_values = build_field_values(profile, inp, plan)
     confirmation = signer_confirmation(profile, inp, plan)
 
-    # Fill and annotate a scratch copy, then move it into place, so a failure
-    # part-way through never leaves a half-filled packet looking finished.
-    partial = output_pdf + ".partial"
+    # Fill, annotate and sign in memory, then write once: a failure part-way
+    # through writes nothing, no scratch copy ever sits in the deal folder for
+    # OneDrive to sync, and the one write goes through fill_ca_forms.write_pdf(),
+    # which is what keeps a Windows file lock from killing the run (0.16.10).
+    import fitz
+    doc = fitz.open(stream=fill_acroform(blank_pdf, field_values), filetype="pdf")
     try:
-        fill_acroform(blank_pdf, field_values, partial)
-        add_annotations(partial, profile)
-        confirmation += stamp_signatures(partial, plan)
-        _replace(partial, output_pdf)
+        add_annotations(doc, profile)
+        confirmation += stamp_signatures(doc, plan)
+        data = doc.tobytes()
     finally:
-        _discard(partial)
+        doc.close()
+    _signing().write_pdf(output_pdf, data)
 
     print(f"Filled packet written to: {output_pdf}")
     print(f"Fields written: {len(field_values)}")

@@ -291,3 +291,36 @@ jobs:
           powershell -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
           python plugins/bbs-sales/hooks/tests/desks_parity.py | tail -5
           test "${PIPESTATUS[0]}" = "0"
+
+  # The CA form fillers write the binding bid packet on reps' machines, most of them Windows,
+  # and until bbs-sales 0.16.11 their tests ran nowhere in CI. Windows refuses to rename over
+  # or delete a file that is still open, and reads and prints text in cp1252 unless told
+  # otherwise; Linux does neither. So 0.16.10 passed every test and failed every signed CDCR
+  # Packet B run on a rep's Windows machine. These run the four packet suites on both. The PDF
+  # libraries are installed unpinned, as scripts/bbs-setup.ps1 installs them on a rep machine,
+  # so a PyMuPDF or pypdf release that breaks a filler shows up here the day reps would get it
+  # (PyMuPDF 2.x broke Packet C's test fixture that way). A failure here fails the job directly.
+  packet-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the PDF libraries a rep machine gets
+        run: python -m pip install --quiet --upgrade pypdf pymupdf
+      - name: Packet B, Packet C, packet profiles and the CA form filler
+        shell: bash
+        run: |
+          python -c "import pymupdf, pypdf; print('pymupdf', pymupdf.__version__, '| pypdf', pypdf.__version__)"
+          for t in plugins/bbs-sales/skills/ca-form-filler/scripts/test_fill_obs_packet.py \
+                   plugins/bbs-sales/skills/ca-form-filler/scripts/test_packet_c.py \
+                   plugins/bbs-sales/skills/ca-form-filler/scripts/test_packet_profiles.py \
+                   plugins/bbs-sales/skills/naspo-quote/scripts/test_fill_ca_forms.py; do
+            echo "== $t"
+            python "$t"
+          done

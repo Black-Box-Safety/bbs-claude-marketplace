@@ -38,6 +38,29 @@ REPS = {r["role"]: r for r in VP["authorized_representatives"]}
 PARKER = REPS["sales_manager"]
 
 
+def _add_field(doc, page, name, rect, field_type, value=None):
+    """Add a widget named `name`, whatever the PyMuPDF version.
+
+    PyMuPDF 2.x's add_widget splits a name on "." and rejects the half with an
+    unbalanced parenthesis, and real CDCR names have both ("OBS RFQ 4007C) - Sig
+    Date", "...apt. or suite no.)..."). So the widget goes in under a placeholder
+    and the real name is written into /T: on the widget (1.x) or on the parent
+    field 2.x creates for it. Filling such a field works on every version; only
+    creating one needed this.
+    """
+    placeholder = "field %d" % doc.xref_length()  # grows with every object added
+    w = fitz.Widget()
+    w.field_name, w.rect, w.field_type = placeholder, rect, field_type
+    if value is not None:
+        w.field_value = value
+    xref = page.add_widget(w).xref
+    while doc.xref_get_key(xref, "T") != ("string", placeholder):
+        parent = doc.xref_get_key(xref, "Parent")
+        assert parent[0] == "xref", "no field carries %r" % placeholder
+        xref = int(parent[1].split()[0])
+    doc.xref_set_key(xref, "T", fitz.get_pdf_str(name))
+
+
 def _synthetic(path, kind, prefill=None):
     """One page carrying `kind`'s markers and every FORM_FIELDS ID for it."""
     fmap = fpc.FORM_FIELDS[kind]
@@ -48,23 +71,15 @@ def _synthetic(path, kind, prefill=None):
     names += [fmap["sign"][1]] + list((prefill or {}))
     y = 60
     for name in dict.fromkeys(names):
-        w = fitz.Widget()
-        w.field_name, w.rect = name, fitz.Rect(30, y, 400, y + 14)
-        w.field_type = fitz.PDF_WIDGET_TYPE_TEXT
-        if prefill and name in prefill:
-            w.field_value = prefill[name]
-        page.add_widget(w)
+        _add_field(doc, page, name, fitz.Rect(30, y, 400, y + 14), fitz.PDF_WIDGET_TYPE_TEXT,
+                   (prefill or {}).get(name))
         y += 18
     for name in fmap.get("checks", {}):
-        w = fitz.Widget()
-        w.field_name, w.rect = name, fitz.Rect(420, y, 432, y + 12)
-        w.field_type = fitz.PDF_WIDGET_TYPE_CHECKBOX
-        page.add_widget(w)
+        _add_field(doc, page, name, fitz.Rect(420, y, 432, y + 12),
+                   fitz.PDF_WIDGET_TYPE_CHECKBOX)
         y += 18
-    w = fitz.Widget()
-    w.field_name, w.rect = fmap["sign"][0], fitz.Rect(30, y, 300, y + 16)
-    w.field_type = fitz.PDF_WIDGET_TYPE_SIGNATURE
-    page.add_widget(w)
+    _add_field(doc, page, fmap["sign"][0], fitz.Rect(30, y, 300, y + 16),
+               fitz.PDF_WIDGET_TYPE_SIGNATURE)
     doc.save(path)
     doc.close()
 
@@ -87,7 +102,7 @@ def _setup(d, total, signer=None, kinds=KINDS):
     for kind in kinds:
         path = os.path.join(d, kind + ".pdf")
         if blanks:
-            src = fitz.open(os.path.join(blanks, kind + ".pdf"))
+            src = fpc._signing().open_pdf(os.path.join(blanks, kind + ".pdf"))
             if kind == "OBS4007C":
                 for p in src:
                     for w in p.widgets() or []:
@@ -131,7 +146,7 @@ def _run(*argv):
 
 
 def _inspect(path):
-    doc = fitz.open(path)
+    doc = fpc._signing().open_pdf(path)  # by bytes: no Windows lock on the temp dir
     stamped = [p.number + 1 for p in doc if any(
         img for img in p.get_images())]
     values = {w.field_name: w.field_value for p in doc for w in (p.widgets() or [])}

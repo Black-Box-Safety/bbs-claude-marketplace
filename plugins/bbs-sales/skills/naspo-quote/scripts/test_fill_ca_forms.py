@@ -102,7 +102,10 @@ class _Doc:
 
     def save(self, path):
         with open(path, "wb") as fh:
-            fh.write(b"%PDF-fake")
+            fh.write(self.tobytes())
+
+    def tobytes(self):
+        return b"%PDF-fake"
 
     def close(self):
         pass
@@ -117,7 +120,7 @@ class _FakeFitz:
             self.width, self.height = 200, 50
 
     @staticmethod
-    def open(path):
+    def open(path=None, stream=None, filetype=None):
         return _Doc(["Signature"])
 
 
@@ -892,6 +895,126 @@ def test_outputs_never_land_in_a_home_dot_folder_or_escape_out_dir():
             assert "plain file name" in msg, (out, msg)
         fill_ca_forms.check_outputs({"out_dir": d, "forms": [{"out": "BBS_PD843.pdf"},
                                                             {"out": "sub/BBS_STD204.pdf"}]})
+
+
+# Windows file locks (bbs-sales 0.16.10, CDCR CMC-12-01-26): Windows refuses to
+# rename over or delete a file any process still holds open; Linux allows both,
+# so these emulate Windows by making os.replace / os.remove refuse.
+
+@contextlib.contextmanager
+def _patched(obj, name, value):
+    real = getattr(obj, name)
+    setattr(obj, name, value)
+    try:
+        yield
+    finally:
+        setattr(obj, name, real)
+
+
+def test_write_pdf_puts_the_whole_file_in_place_and_leaves_no_scratch():
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "deal", "packet.pdf")
+        fill_ca_forms.write_pdf(dest, b"%PDF-one")
+        fill_ca_forms.write_pdf(dest, b"%PDF-two")  # over an existing copy
+        with open(dest, "rb") as fh:
+            assert fh.read() == b"%PDF-two"
+        assert os.listdir(os.path.dirname(dest)) == ["packet.pdf"], os.listdir(d)
+
+
+def test_write_pdf_waits_out_a_lock_that_clears():
+    calls = []
+    real = os.replace
+
+    def locked_twice(src, dst):
+        calls.append(dst)
+        if len(calls) <= 2:
+            raise PermissionError(13, "Access is denied")
+        return real(src, dst)
+
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "packet.pdf")
+        with _patched(os, "replace", locked_twice), \
+                _patched(fill_ca_forms.time, "sleep", lambda s: None):
+            fill_ca_forms.write_pdf(dest, b"%PDF")
+        assert len(calls) == 3, calls
+        assert os.listdir(d) == ["packet.pdf"], os.listdir(d)
+
+
+def test_write_pdf_stops_and_names_the_file_when_the_lock_never_clears():
+    def always_locked(src, dst):
+        raise PermissionError(13, "Access is denied")
+
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "packet.pdf")
+        with open(dest, "wb") as fh:
+            fh.write(b"%PDF-earlier")
+        with _patched(os, "replace", always_locked), \
+                _patched(fill_ca_forms.time, "sleep", lambda s: None):
+            try:
+                fill_ca_forms.write_pdf(dest, b"%PDF-new")
+            except SystemExit as e:
+                msg = str(e.code)
+            else:
+                raise AssertionError("a lock that never clears must stop the run")
+        assert msg.startswith("STOP:") and dest in msg and "PDF viewer" in msg, msg
+        with open(dest, "rb") as fh:
+            assert fh.read() == b"%PDF-earlier", "a failed write must not touch the old copy"
+        assert os.listdir(d) == ["packet.pdf"], "the scratch copy must be cleaned up"
+
+
+def test_a_scratch_file_that_cannot_be_deleted_never_hides_the_real_error():
+    def in_use(path):
+        raise PermissionError(32, "being used by another process")
+
+    with tempfile.TemporaryDirectory() as d:
+        scratch = os.path.join(d, "packet.pdf.tmp")
+        open(scratch, "wb").close()
+        with _patched(os, "remove", in_use), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            fill_ca_forms.discard(scratch)  # must not raise
+        assert scratch in err.getvalue()
+        fill_ca_forms.discard(os.path.join(d, "never-made.pdf"))
+
+
+def test_read_json_keeps_dashes_and_takes_a_notepad_bom():
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "spec.json")
+        value = {"product_summary": "Lanyards — 36’’"}
+        with open(path, "w", encoding="utf-8-sig") as fh:
+            json.dump(value, fh, ensure_ascii=False)
+        assert fill_ca_forms.read_json(path) == value
+
+
+def test_utf8_output_lets_a_cp1252_pipe_print_the_flag():
+    raw = io.BytesIO()
+    pipe = io.TextIOWrapper(raw, encoding="cp1252")  # what Windows gives a pipe
+    real_out, real_err = sys.stdout, sys.stderr
+    sys.stdout = sys.stderr = pipe
+    try:
+        fill_ca_forms.utf8_output()
+        print("⚑ SIGNATURE REQUIRED")
+        pipe.flush()
+    finally:
+        sys.stdout, sys.stderr = real_out, real_err
+    assert raw.getvalue().decode("utf-8") == "⚑ SIGNATURE REQUIRED\n"
+
+
+def test_open_pdf_hands_pymupdf_bytes_not_a_path():
+    seen = []
+
+    class Spy(_FakeFitz):
+        @staticmethod
+        def open(path=None, stream=None, filetype=None):
+            seen.append((path, stream, filetype))
+            return _Doc(["Signature"])
+
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "blank.pdf")
+        with open(src, "wb") as fh:
+            fh.write(b"%PDF-blank")
+        with _patched(fill_ca_forms, "fitz", Spy):
+            fill_ca_forms.open_pdf(src)
+    assert seen == [(None, b"%PDF-blank", "pdf")], seen
 
 
 def main():
