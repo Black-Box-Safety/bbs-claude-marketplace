@@ -126,13 +126,13 @@ class _FakeFitz:
         return _Doc(["Signature"])
 
 
-def _run_main(spec, d):
+def _run_main(spec, d, fake=_FakeFitz):
     """Run main() with the fake fitz. Returns (exit code or None, stderr)."""
     spec_path = os.path.join(d, "spec.json")
     with open(spec_path, "w") as fh:
         json.dump(spec, fh)
     argv, real = sys.argv, fill_ca_forms.fitz
-    sys.argv, fill_ca_forms.fitz = ["fill_ca_forms.py", spec_path], _FakeFitz
+    sys.argv, fill_ca_forms.fitz = ["fill_ca_forms.py", spec_path], fake
     err = io.StringIO()
     code = None
     try:
@@ -607,7 +607,9 @@ def _calrec_form():
 
 
 def _needs_fitz():
-    return fill_ca_forms.fitz is None
+    """True when main() cannot run on the real PyMuPDF: none installed, or one outside the
+    verified window (test_installed_pymupdf_is_inside_the_verified_window says so, once)."""
+    return fill_ca_forms.fitz is None or bool(fill_ca_forms.pymupdf_problem(fill_ca_forms.fitz))
 
 
 def test_limit_just_under_signs():
@@ -897,6 +899,53 @@ def test_outputs_never_land_in_a_home_dot_folder_or_escape_out_dir():
             assert "plain file name" in msg, (out, msg)
         fill_ca_forms.check_outputs({"out_dir": d, "forms": [{"out": "BBS_PD843.pdf"},
                                                             {"out": "sub/BBS_STD204.pdf"}]})
+
+
+# ---------- the verified PyMuPDF window ----------
+
+class _Version:
+    def __init__(self, version):
+        self.VersionBind = version
+
+
+def test_pymupdf_window_admits_floor_to_below_ceiling_only():
+    floor, ceiling = fill_ca_forms.PYMUPDF_FLOOR, fill_ca_forms.PYMUPDF_CEILING
+    assert fill_ca_forms.PYMUPDF_SPEC == f"pymupdf>={floor},<{ceiling}"
+    assert fill_ca_forms.PYMUPDF_SPEC in fill_ca_forms.PYMUPDF_INSTALL
+    for ok in (floor, "1.26.6", "1.28.2", "1.99.0"):
+        assert fill_ca_forms.pymupdf_problem(_Version(ok)) is None, ok
+    for version, why in (("2.0", "PD 843"), ("2.2", "STD 204"), ("2.10.1", "PD 843"),
+                         ("1.26.4", "verified on"), ("1.24.14", "verified on"),
+                         ("", "version unknown"), (None, "version unknown"),
+                         ("dev", "verified on")):
+        msg = fill_ca_forms.pymupdf_problem(_Version(version))
+        assert msg and why in msg and fill_ca_forms.PYMUPDF_SPEC in msg, (version, msg)
+        assert msg.endswith("Nothing written."), msg
+    assert "version unknown" in fill_ca_forms.pymupdf_problem(object())
+
+
+def test_pymupdf_2x_stops_main_before_anything_is_written():
+    class Fitz2(_FakeFitz):
+        VersionBind = "2.2"
+
+        @staticmethod
+        def open(path):
+            raise AssertionError("main() opened a form on PyMuPDF 2.x")
+    with tempfile.TemporaryDirectory() as d:
+        spec = _spec(d, [_form()])
+        code, _err = _run_main(spec, d, fake=Fitz2)
+        assert code and str(code).startswith("STOP: PyMuPDF 2.2 is installed"), code
+        assert fill_ca_forms.PYMUPDF_SPEC in str(code), code
+        assert not os.path.exists(spec["out_dir"])
+
+
+def test_installed_pymupdf_is_inside_the_verified_window():
+    # The one loud failure on a machine with the wrong PyMuPDF: the real-form tests
+    # above skip there, because main() would refuse every one of them.
+    if REAL_FITZ is None:
+        return
+    problem = fill_ca_forms.pymupdf_problem(REAL_FITZ)
+    assert not problem, problem
 
 
 def main():

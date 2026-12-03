@@ -11,10 +11,12 @@ set -euo pipefail
 
 echo "==> Python skill-script dependencies"
 # --break-system-packages: install into the user site on the PEP 668 base image.
+# PyMuPDF stays inside fill_ca_forms.PYMUPDF_SPEC (the CA form fill stops outside it);
+# scripts/tests/test_pymupdf_window.py fails if this pin leaves that window.
 python3 -m pip install --user --break-system-packages --upgrade \
   "pyyaml==6.0.1" \
   "pypdf==5.1.0" \
-  "PyMuPDF==1.24.14" \
+  "PyMuPDF==1.28.2" \
   "anthropic==0.39.0"
 
 echo "==> Claude Code CLI (for 'claude plugin validate')"

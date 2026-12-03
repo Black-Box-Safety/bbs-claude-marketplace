@@ -75,6 +75,13 @@ report format at the end. Read-only: create/modify nothing, send nothing.
       `Get-Command python -CommandType Application -All` whose path is not under
       `\WindowsApps\` (that is the Microsoft Store stub; if it is the only hit, python is
       missing). macOS: `python3`. Run `<that interpreter> -c "import pypdf, pymupdf, openpyxl"`.
+      Then hold the PyMuPDF version to the window the California form fill is verified on,
+      read from the installed engine rather than typed here: with the bbs-sales root found
+      as in check 9, run `<that interpreter> -c "import sys; sys.path.insert(0, sys.argv[1]);
+      import fill_ca_forms as f, pymupdf; print(f.pymupdf_problem(pymupdf) or 'ok')"
+      "<bbs-sales root>/skills/naspo-quote/scripts"`. Anything but `ok` is a WARN that quotes
+      the line it printed: the form fill stops on that PyMuPDF, and the bootstrap below
+      reinstalls the verified one.
     - **docx.** Resolve it the way a Node script does — through NODE_PATH, not from the
       current folder: `node -e "require.resolve('docx')"`. The commons Word skill builds
       `.docx` files with it.
