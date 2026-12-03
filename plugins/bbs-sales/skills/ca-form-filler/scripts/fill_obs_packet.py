@@ -871,7 +871,7 @@ def fill_acroform(blank_pdf, field_values, output_pdf):
 
 
 def add_annotations(pdf_path, profile):
-    import fitz
+    fitz = _signing().fitz  # the engine imports PyMuPDF once, by its current name
     doc = fitz.open(pdf_path)
     for a in ANNOTATIONS:
         page = doc[a["page"]]
@@ -891,9 +891,8 @@ def stamp_signatures(pdf_path, plan):
     as the single signature widget on its page; if that is not exactly one, the
     line is left blank and flagged rather than guessed.
     """
-    import fitz
     fcf = _signing()
-    fcf.fitz = fitz
+    fitz = fcf.fitz  # the engine imports PyMuPDF once, by its current name
     table = fcf.load_form_table()
     doc = fitz.open(pdf_path)
     flags, errors = [], []
@@ -962,10 +961,16 @@ def inspect(blank_pdf):
 def require_dependencies():
     """Fail before touching the packet, not halfway through writing it."""
     missing = []
-    for module, package in (("pypdf", "pypdf"), ("fitz", "pymupdf")):
-        try:
-            __import__(module)
-        except ImportError:
+    # PyMuPDF is tried by its own name first: `fitz` is the old alias, which 2.x
+    # warns on and will drop, so it only counts for an install that has no other.
+    for modules, package in ((("pypdf",), "pypdf"), (("pymupdf", "fitz"), "pymupdf")):
+        for module in modules:
+            try:
+                __import__(module)
+                break
+            except ImportError:
+                continue
+        else:
             missing.append(package)
     if missing:
         # PyMuPDF is held to the window fill_ca_forms is verified on (PYMUPDF_SPEC there).

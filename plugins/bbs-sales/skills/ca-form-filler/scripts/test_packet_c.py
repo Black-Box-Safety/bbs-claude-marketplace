@@ -24,18 +24,38 @@ sys.path.insert(0, HERE)
 
 import fill_packet_c as fpc  # noqa: E402
 
-try:
-    import fitz
-except ImportError:  # pragma: no cover
-    fitz = None
-
 fcf = fpc._signing()
+# PyMuPDF as the engine imported it, by its current name (None if not installed).
+fitz = fcf.fitz
 TABLE = fcf.load_form_table()
 with open(fpc.VENDOR_PROFILE, encoding="utf-8") as _fh:
     VP = json.load(_fh)
 LIMIT = VP["signature_delegation"]["limit_usd"]
 REPS = {r["role"]: r for r in VP["authorized_representatives"]}
 PARKER = REPS["sales_manager"]
+
+
+def _add_field(page, name, rect, field_type, value=None):
+    """Add one form field named exactly `name`, on any PyMuPDF from 1.25 to 2.x.
+
+    PyMuPDF 2.x's add_widget files every new widget under a parent field and
+    writes the name into it unescaped, split on dots. Real IDs break that:
+    "OBS RFQ 4007C) - Bidder Signature" has a stray ")" and the STD 204 address
+    label has dots, and both raise "invalid key in dict". So the widget goes in
+    under a plain placeholder and the real name is written afterwards, escaped,
+    onto whichever object carries /T: the parent field on 2.x, the widget itself
+    on 1.2x. The filler only reads, fills and deletes widgets, so it is not
+    exposed to this; only a fixture that creates fields is.
+    """
+    doc = page.parent
+    w = fitz.Widget()
+    w.field_name, w.rect, w.field_type = f"bbs{doc.xref_length()}", rect, field_type
+    if value is not None:
+        w.field_value = value
+    annot = page.add_widget(w)
+    kind, parent = doc.xref_get_key(annot.xref, "Parent")
+    holder = int(parent.split()[0]) if kind == "xref" else annot.xref
+    doc.xref_set_key(holder, "T", fitz.get_pdf_str(name))
 
 
 def _synthetic(path, kind, prefill=None):
@@ -48,23 +68,15 @@ def _synthetic(path, kind, prefill=None):
     names += [fmap["sign"][1]] + list((prefill or {}))
     y = 60
     for name in dict.fromkeys(names):
-        w = fitz.Widget()
-        w.field_name, w.rect = name, fitz.Rect(30, y, 400, y + 14)
-        w.field_type = fitz.PDF_WIDGET_TYPE_TEXT
-        if prefill and name in prefill:
-            w.field_value = prefill[name]
-        page.add_widget(w)
+        _add_field(page, name, fitz.Rect(30, y, 400, y + 14), fitz.PDF_WIDGET_TYPE_TEXT,
+                   (prefill or {}).get(name))
         y += 18
     for name in fmap.get("checks", {}):
-        w = fitz.Widget()
-        w.field_name, w.rect = name, fitz.Rect(420, y, 432, y + 12)
-        w.field_type = fitz.PDF_WIDGET_TYPE_CHECKBOX
-        page.add_widget(w)
+        _add_field(page, name, fitz.Rect(420, y, 432, y + 12),
+                   fitz.PDF_WIDGET_TYPE_CHECKBOX)
         y += 18
-    w = fitz.Widget()
-    w.field_name, w.rect = fmap["sign"][0], fitz.Rect(30, y, 300, y + 16)
-    w.field_type = fitz.PDF_WIDGET_TYPE_SIGNATURE
-    page.add_widget(w)
+    _add_field(page, fmap["sign"][0], fitz.Rect(30, y, 300, y + 16),
+               fitz.PDF_WIDGET_TYPE_SIGNATURE)
     doc.save(path)
     doc.close()
 
@@ -237,7 +249,10 @@ def main():
             failed += 1
             print(f"FAIL {name}")
             traceback.print_exc()
-    print(f"\n{len(tests) - failed}/{len(tests)} passed")
+    # Name the PyMuPDF that ran: without it the PDF tests return early and still
+    # count as passed, so a bare "7/7" cannot tell a real run from a skipped one.
+    ran = f"pymupdf {fitz.__version__}" if fitz else "pymupdf NOT installed, PDF tests skipped"
+    print(f"\n{len(tests) - failed}/{len(tests)} passed ({ran})")
     sys.exit(1 if failed else 0)
 
 

@@ -144,10 +144,17 @@ import shutil
 import sys
 import tempfile
 
+# PyMuPDF by its own name. `fitz` is its old alias: 2.x prints a FutureWarning on
+# every import of it and will drop it, so it is only the fallback for an install
+# old enough to have no other name. The packet fillers take this module from here
+# (fcf.fitz) rather than importing it again, so the name is decided in one place.
 try:
-    import fitz  # PyMuPDF
-except ImportError:  # checked in main(); check_signatures() needs no fitz
-    fitz = None
+    import pymupdf as fitz
+except ImportError:
+    try:
+        import fitz
+    except ImportError:  # checked in main(); check_signatures() needs no fitz
+        fitz = None
 
 # The PyMuPDF window this fill is verified on. Both ends were run end to end on the real
 # DGS STD 204, DGS PD 843 and CalRecycle 74 blanks (2026-12-03) and wrote the same packet.

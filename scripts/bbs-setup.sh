@@ -126,9 +126,9 @@ fi
 PYMUPDF_FLOOR="1.26.5"
 PYMUPDF_CEILING="2"
 PY_PACKAGES="pypdf pymupdf>=$PYMUPDF_FLOOR,<$PYMUPDF_CEILING openpyxl msal msal-extensions"
-PY_HAVE='import sys, pypdf, fitz, openpyxl, msal, msal_extensions
+PY_HAVE='import sys, pypdf, pymupdf, openpyxl, msal, msal_extensions
 v = lambda s: tuple(int(x) for x in s.split(".")[:3])
-sys.exit(not (v(sys.argv[1]) <= v(fitz.VersionBind) < v(sys.argv[2])))'
+sys.exit(not (v(sys.argv[1]) <= v(pymupdf.VersionBind) < v(sys.argv[2])))'
 if ! python3 -c 'import sys' >/dev/null 2>&1; then
   if [[ $DRY_RUN -eq 1 ]]; then
     printf '[would]   %-22s %s\n' "python packages" "$PY_PACKAGES after python3 works"

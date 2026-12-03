@@ -30,6 +30,10 @@ from fill_ca_forms import (  # noqa: E402
     PNG_MAGIC, SignatureMissing, check_signatures, check_signer, load_delegation,
     preflight, resolve_sig_path)
 
+# PyMuPDF as the engine imported it, by its current name (None if not installed),
+# kept before any test swaps the fake in for fill_ca_forms.fitz.
+REAL_FITZ = fill_ca_forms.fitz
+
 DOMAIN, DELEGATES = load_delegation()  # read from vendor_profile.json, never typed here
 _BY_ROLE = {d["role"]: d for d in DELEGATES}
 
@@ -522,23 +526,31 @@ def _header(kind):
 
 
 def _real_pdf(path, pages):
-    """pages: [(header text, [(name, type, value)])]. Types: text, check, sig.
-
-    Built by pdf_fixture as raw objects, so the file is the same on every PyMuPDF."""
-    import pdf_fixture
-    form = pdf_fixture.Form()
+    """pages: [(header text, [(name, type, value)])]. Types: text, check, sig."""
+    real = REAL_FITZ
+    doc = real.open()
     for header, fields in pages:
-        page = form.page(header, fontsize=9)
+        page = doc.new_page()
+        page.insert_text((40, 40), header, fontsize=9)
         y = 80
         for name, ftype, value in fields:
-            form.field(page, name, ftype, (40, y, 300, y + 18), value=value or None)
+            w = real.Widget()
+            w.field_name = name
+            w.rect = real.Rect(40, y, 300, y + 18)
+            w.field_type = {"text": real.PDF_WIDGET_TYPE_TEXT,
+                            "check": real.PDF_WIDGET_TYPE_CHECKBOX,
+                            "sig": real.PDF_WIDGET_TYPE_SIGNATURE}[ftype]
+            if value and ftype == "text":
+                w.field_value = value
+            page.add_widget(w)
             y += 30
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    form.save(path)
+    doc.save(path)
+    doc.close()
 
 
 def _real_png(path):
-    import fitz as real
+    real = REAL_FITZ
     os.makedirs(os.path.dirname(path), exist_ok=True)
     pix = real.Pixmap(real.csRGB, real.IRect(0, 0, 60, 20), False)
     pix.clear_with(0)
@@ -577,7 +589,7 @@ def _run_real(spec, d):
 
 
 def _images_on(path):
-    import fitz as real
+    real = REAL_FITZ
     doc = real.open(path)
     n = sum(len(p.get_images()) for p in doc)
     values = {w.field_name: w.field_value for p in doc for w in (p.widgets() or [])}
@@ -858,7 +870,7 @@ def test_markers_match_real_blanks_when_available():
     folder = os.environ.get("BBS_BLANK_FORMS")
     if not folder or _needs_fitz():
         return
-    import fitz as real
+    real = REAL_FITZ
     for name in sorted(os.listdir(folder)):
         kind = os.path.splitext(name)[0]
         if kind not in TABLE:

@@ -296,7 +296,7 @@ if (Get-Command npm -ErrorAction SilentlyContinue) {
 $pymupdfFloor = '1.26.5'
 $pymupdfCeiling = '2'
 $pyPackages = @('pypdf', "pymupdf>=$pymupdfFloor,<$pymupdfCeiling", 'openpyxl', 'msal', 'msal-extensions')
-$pyHaveCheck = 'import sys, pypdf, fitz, openpyxl, msal, msal_extensions; v = lambda s: tuple(int(x) for x in s.split(''.'')[:3]); sys.exit(not (v(sys.argv[1]) <= v(fitz.VersionBind) < v(sys.argv[2])))'
+$pyHaveCheck = 'import sys, pypdf, pymupdf, openpyxl, msal, msal_extensions; v = lambda s: tuple(int(x) for x in s.split(''.'')[:3]); sys.exit(not (v(sys.argv[1]) <= v(pymupdf.VersionBind) < v(sys.argv[2])))'
 $realPython = Get-Command python -CommandType Application -All -ErrorAction SilentlyContinue |
   Where-Object { $_.Source -notlike '*\WindowsApps\*' } |
   Select-Object -First 1
