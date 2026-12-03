@@ -41,6 +41,10 @@ The RFQ email tells you the items. The folder usually tells you everything else.
 
 Extract for each line: Grainger item number, description, quantity, UOM.
 
+A line with no Grainger item number (lane `sourcing` in `RFQ.md`) is not priced here, and
+never at the Grainger connector by guesswork: it goes to `bbs-sourcing` (`/ca-rfq` Gate 4)
+and is flagged for the rep. This skill prices the Grainger lines only.
+
 ## 2. Price against the right account
 
 ```
