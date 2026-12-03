@@ -135,7 +135,7 @@ Notes that save you a debugging cycle:
   exits non-zero with `out_dir` untouched. The fix is the path or field name,
   or dropping that `sign` entry so the line is left unsigned for the rep.
 
-Requires: pymupdf
+Requires: pymupdf, inside PYMUPDF_SPEC below (main() stops outside it).
 """
 import json
 import os
@@ -144,10 +144,57 @@ import shutil
 import sys
 import tempfile
 
+# PyMuPDF by its own name. `fitz` is its old alias: 2.x prints a FutureWarning on
+# every import of it and will drop it, so it is only the fallback for an install
+# old enough to have no other name. The packet fillers take this module from here
+# (fcf.fitz) rather than importing it again, so the name is decided in one place.
 try:
-    import fitz  # PyMuPDF
-except ImportError:  # checked in main(); check_signatures() needs no fitz
-    fitz = None
+    import pymupdf as fitz
+except ImportError:
+    try:
+        import fitz
+    except ImportError:  # checked in main(); check_signatures() needs no fitz
+        fitz = None
+
+# The PyMuPDF window this fill is verified on. Both ends were run end to end on the real
+# DGS STD 204, DGS PD 843 and CalRecycle 74 blanks (2026-12-03) and wrote the same packet.
+# The floor is the newest a Mac's Xcode Python 3.9 can install (1.28.2 needs 3.10); every
+# other rep machine gets 1.28.2. From 2.0, Widget.update() no longer writes /V on a radio
+# that is its own field (PD 843's broker/agent declaration is left with no value) or /DA on
+# a widget under a parent field (STD 204's payee name and address keep the blank's font
+# size), so a 2.x packet looks filled and is wrong. ca-form-filler's test_packet_c.py
+# reproduces both; run it on a new PyMuPDF before lifting the ceiling.
+# The rep bootstraps install this window and CI tests both ends of it; every copy of it is
+# held to these two values by scripts/tests/test_pymupdf_window.py in the marketplace repo.
+PYMUPDF_FLOOR = "1.26.5"
+PYMUPDF_CEILING = "2"
+PYMUPDF_SPEC = f"pymupdf>={PYMUPDF_FLOOR},<{PYMUPDF_CEILING}"
+PYMUPDF_INSTALL = (f'python -m pip install "{PYMUPDF_SPEC}" '
+                   f'(Mac: python3 -m pip install --user "{PYMUPDF_SPEC}", or use a venv)')
+
+
+def _version(text):
+    return tuple(int(x) for x in str(text).split(".")[:3])
+
+
+def pymupdf_problem(module):
+    """Why this PyMuPDF must not fill a California form, or None when it may."""
+    found = str(getattr(module, "VersionBind", "") or "")
+    try:
+        version = _version(found)
+    except ValueError:
+        version = None
+    if version and _version(PYMUPDF_FLOOR) <= version < _version(PYMUPDF_CEILING):
+        return None
+    if version and version >= _version(PYMUPDF_CEILING):
+        why = ("from 2.0 it leaves DGS PD 843's broker/agent declaration without a value and "
+               "ignores the font size on STD 204's payee name and address, so the packet "
+               "would look filled and be wrong")
+    else:
+        why = f"these forms are verified only on {PYMUPDF_SPEC}"
+    return (f"PyMuPDF {found or '(version unknown)'} is installed: {why}. Install the "
+            f"verified version, then run again: {PYMUPDF_INSTALL}. Nothing written.")
+
 
 TRUTHY = {True, "true", "yes", "on", "x", "1", "checked"}
 
@@ -941,8 +988,10 @@ def main():
     except SignatureMissing as e:
         sys.exit(f"STOP: {e}")
     if fitz is None:
-        sys.exit("pymupdf required: python -m pip install pymupdf "
-                 "(Mac: python3 -m pip install --user pymupdf, or use a venv)")
+        sys.exit(f"pymupdf required: {PYMUPDF_INSTALL}")
+    problem = pymupdf_problem(fitz)
+    if problem:
+        sys.exit(f"STOP: {problem}")
 
     staging = tempfile.mkdtemp(prefix="fill_ca_forms-")
     try:
