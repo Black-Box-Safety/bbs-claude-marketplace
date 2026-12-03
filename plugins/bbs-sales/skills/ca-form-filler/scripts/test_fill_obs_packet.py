@@ -513,6 +513,123 @@ def test_stamping_stops_when_a_signature_page_reads_as_another_form():
             raise AssertionError("a moved page must stop the run")
 
 
+# Windows file locks (bbs-sales 0.16.10, Kim, CDCR CMC-12-01-26): Windows refuses
+# to rename over or delete a file any process still holds open, and PyMuPDF could
+# keep its handle on the .partial after close(), so every signed run died at the
+# last move with "Access is denied". Linux allows the rename, which is why the
+# stamping tests above never saw it. These pin the fix without needing Windows.
+
+def _stamping_setup(d):
+    pdf = os.path.join(d, "p.pdf")
+    _synthetic_packet(pdf)
+    inp = _inputs(_parker())
+    inp["master_root"] = os.path.join(d, "Black Box Safety - MASTER")
+    _pngs(inp["master_root"])
+    plan = fop.signing_plan(fop.load_profile(), inp)
+    fop.check_images(plan, inp)
+    return pdf, plan
+
+
+def test_the_packet_is_never_opened_by_path():
+    try:
+        import fitz
+    except ImportError:
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        pdf, plan = _stamping_setup(d)
+        real_open, by_path = fitz.open, []
+
+        def spy(*args, **kw):
+            if args and isinstance(args[0], (str, os.PathLike)):
+                by_path.append(args[0])
+            return real_open(*args, **kw)
+
+        fitz.open = spy
+        try:
+            fop.add_annotations(pdf, fop.load_profile())
+            assert fop.stamp_signatures(pdf, plan) == []
+        finally:
+            fitz.open = real_open
+        assert by_path == [], ("PyMuPDF was handed the packet by path, so it can hold "
+                               "a Windows lock on it: %r" % by_path)
+        assert sorted(os.listdir(d)) == ["Black Box Safety - MASTER", "p.pdf"], os.listdir(d)
+
+
+def test_a_windows_lock_that_clears_is_waited_out():
+    try:
+        import fitz
+    except ImportError:
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        pdf, plan = _stamping_setup(d)
+        real_replace, real_sleep, calls = os.replace, fop.time.sleep, []
+
+        def locked_twice(src, dst):
+            calls.append(dst)
+            if len(calls) <= 2:
+                raise PermissionError(13, "Access is denied")
+            return real_replace(src, dst)
+
+        os.replace, fop.time.sleep = locked_twice, lambda s: None
+        try:
+            assert fop.stamp_signatures(pdf, plan) == []
+        finally:
+            os.replace, fop.time.sleep = real_replace, real_sleep
+        assert len(calls) == 3, calls
+        doc = fitz.open(pdf)
+        stamped = [p.number + 1 for p in doc if p.get_images()]
+        doc.close()
+        assert stamped == [2, 15, 16, 19, 21, 24], stamped
+        assert not os.path.exists(pdf + ".sig.pdf")
+
+
+def test_a_windows_lock_that_never_clears_stops_and_names_the_file():
+    try:
+        import fitz  # noqa: F401
+    except ImportError:
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        pdf, plan = _stamping_setup(d)
+        real_replace, real_sleep = os.replace, fop.time.sleep
+
+        def always_locked(src, dst):
+            raise PermissionError(13, "Access is denied")
+
+        os.replace, fop.time.sleep = always_locked, lambda s: None
+        try:
+            fop.stamp_signatures(pdf, plan)
+        except SystemExit as e:
+            msg = str(e.code)
+            assert msg.startswith("STOP:") and pdf in msg and "No packet written" in msg, msg
+        else:
+            raise AssertionError("a lock that never clears must stop the run")
+        finally:
+            os.replace, fop.time.sleep = real_replace, real_sleep
+        assert not os.path.exists(pdf + ".sig.pdf"), "the scratch copy must be cleaned up"
+
+
+def test_a_scratch_file_that_cannot_be_deleted_never_hides_the_real_error():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        scratch = os.path.join(d, "out.pdf.partial")
+        open(scratch, "wb").close()
+        real_remove = os.remove
+
+        def in_use(path):
+            raise PermissionError(32, "The process cannot access the file because it "
+                                      "is being used by another process")
+
+        os.remove = in_use
+        try:
+            fop._discard(scratch)  # must not raise
+        finally:
+            os.remove = real_remove
+        fop._discard(os.path.join(d, "never-made.pdf"))  # absent is fine too
+
+
 def main():
     tests = [(n, f) for n, f in sorted(globals().items())
              if n.startswith("test_") and callable(f)]
