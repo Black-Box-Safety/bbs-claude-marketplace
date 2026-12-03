@@ -35,6 +35,9 @@ sys.path.insert(0, HERE)
 
 import fill_obs_packet as fop  # noqa: E402
 
+# PyMuPDF as the engine imported it, by its current name (None if not installed).
+fitz = fop._signing().fitz
+
 with open(fop.VENDOR_PROFILE, encoding="utf-8") as _fh:
     VP = json.load(_fh)
 TEMPLATE = os.path.join(os.path.dirname(HERE), "assets", "inputs_template.json")
@@ -361,6 +364,8 @@ def test_missing_png_stops_before_any_packet():
 
 
 def test_a_delegate_with_no_png_on_file_gets_blank_flagged_rep_lines():
+    if fitz is None:  # _pngs() draws the stand-in signature images with PyMuPDF
+        return
     import tempfile
     kim = _delegate("Kim Quezon")
     assert kim["signature_image"] is None
@@ -396,9 +401,7 @@ def test_printed_grand_total_must_agree_with_the_quote_total():
 
 
 def test_stamping_flags_a_page_the_form_table_cannot_identify():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -415,7 +418,6 @@ def test_stamping_flags_a_page_the_form_table_cannot_identify():
 
 def _synthetic_packet(path, obs1000_sigs=1, pd843_header="PD843"):
     """24 pages; the signature pages carry the form table's markers and fields."""
-    import fitz
     fcf = fop._signing()
     table = fcf.load_form_table()
     by_page = {ln[2]: ln for ln in fop.SIGNATURE_LINES}
@@ -439,7 +441,6 @@ def _synthetic_packet(path, obs1000_sigs=1, pd843_header="PD843"):
 
 
 def _pngs(root):
-    import fitz
     fcf = fop._signing()
     for d in DELEGATES:
         if d["signature_image"]:
@@ -451,9 +452,7 @@ def _pngs(root):
 
 
 def test_stamping_puts_a_png_on_every_line_and_no_text():
-    try:
-        import fitz
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -474,9 +473,7 @@ def test_stamping_puts_a_png_on_every_line_and_no_text():
 
 
 def test_stamping_flags_obs1000_when_its_field_is_ambiguous():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -492,9 +489,7 @@ def test_stamping_flags_obs1000_when_its_field_is_ambiguous():
 
 
 def test_stamping_stops_when_a_signature_page_reads_as_another_form():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
