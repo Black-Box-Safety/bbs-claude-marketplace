@@ -260,15 +260,19 @@ jobs:
   # packet tests skip, and test_installed_pymupdf_is_inside_the_verified_window fails once. To
   # try a PyMuPDF past the ceiling, run the suite on it: test_packet_c.py's PD 843 and STD 204
   # tests are the two defects 2.x has. scripts/tests/test_pymupdf_window.py holds these values.
+  # Python 3.9 is past end of life: actions/setup-python publishes it for Ubuntu 22.04 and 24.04
+  # only, never for the 26.04 image ubuntu-latest now is, so that leg names its image.
   skill-tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - python: "3.9"
+          - os: ubuntu-24.04
+            python: "3.9"
             pymupdf: "pymupdf==1.26.5"
-          - python: "3.12"
+          - os: ubuntu-latest
+            python: "3.12"
             pymupdf: "pymupdf>=1.26.5,<2"
     name: skill tests (Python ${{ matrix.python }}, ${{ matrix.pymupdf }})
     steps:
