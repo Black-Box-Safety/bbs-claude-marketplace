@@ -131,9 +131,10 @@ elif [[ $DRY_RUN -eq 1 ]]; then
   printf '[would]   %-22s %s\n' "python packages" "$PY_PACKAGES"
 else
   printf '[install] %-22s %s\n' "python packages" "$PY_PACKAGES"
+  # --upgrade, as bbs-setup.ps1 does: a PyMuPDF too old to answer to `pymupdf` is upgraded, not skipped.
   # shellcheck disable=SC2086
-  python3 -m pip install --user --quiet $PY_PACKAGES >/dev/null 2>&1 ||
-    python3 -m pip install --user --quiet --break-system-packages $PY_PACKAGES >/dev/null 2>&1 ||
+  python3 -m pip install --user --upgrade --quiet $PY_PACKAGES >/dev/null 2>&1 ||
+    python3 -m pip install --user --upgrade --quiet --break-system-packages $PY_PACKAGES >/dev/null 2>&1 ||
     { echo "warning: pip could not install $PY_PACKAGES; the form-fill scripts print the exact command when first run." >&2
       failed+=("python packages"); }
 fi
