@@ -1431,6 +1431,41 @@ Write it up with evidence and move to the next slice. Do not idle.
     `gh api` merges and connector writes ask first".
   - Not in effect until Parker re-pastes `bbs-managed-settings.json` in the admin console and
     sets the same connector tools to ask there.
+- **Connectors in every case we can — RULED 2026-12-03.** Parker, in session: "use connectors
+  in every case we can." The same day he removed the plain-text keys from his Default cloud
+  environment: `SUPABASE_SERVICE_KEY`, `SHOPIFY_CLI_THEME_TOKEN` and `BBS_SHOPIFY` deleted;
+  `FIRECRAWL_API_KEY` left as the placeholder `fc-proxy-injected`, with the real key a
+  proxy-injected network secret for `api.firecrawl.dev`. He confirmed the Supabase connector
+  (project `oaqkueputgaweojcpaim`) and the Shopify connector (store
+  `bbs-supabase-test.myshopify.com`, with `theme_bash`, `theme_commit`, `theme_publish`,
+  `theme_screenshot`) working.
+  - **What it means for a skill.** A step a connector can do is written as a connector step:
+    Supabase `execute_sql` and `apply_migration`; Shopify `graphql_query`, `graphql_mutation` and
+    the four theme tools; Firecrawl `firecrawl_scrape`. No skill tells Claude to read a Supabase
+    service key, a Shopify token or a Firecrawl key in a cloud session.
+  - **What stays local-only, labelled in each skill.** Bulk ETL through supabase-py
+    (`bbs-pricelist-import` Stages 2–5, the `contract-discount-loader` loader, `family-rollup`
+    steps 3–5), the `product-page` bulk scripts that read a Shopify admin token, and the Shopify
+    CLI. The reason is capability, not preference: the Supabase connector cannot call an edge
+    function and takes one SQL string of about 2 MB per call, against `products` (~22k rows) and
+    `shopify_sync_queue` (~80k).
+  - **Homes.** The fact: canon, "Systems of record", the paragraph under the table. Its checker:
+    the `shopify` registry entry in `scripts/check_marketplace.py` now proves use by the four
+    theme tool names.
+  - **Found while applying it (a fact read from Shopify, not a ruling).** On 2026-12-03 the Admin
+    API reported "PRIMARY BBS Working Draft" (`187874771195`) as the `MAIN` theme. `159152439547`,
+    which `brand-page-builder` called live, and `160937935099`, which canon said "wins", are both
+    unpublished. Canon now says the live theme is read each time. The live theme also takes card
+    logos from the `manufacturer` metaobject and the Brands roster from theme settings, so
+    `brand-page-builder`'s logo and nav steps were rewritten to match.
+  - **Controls unchanged.** `Bash(shopify theme push:*)` stays in `ask`: a desktop can still
+    push. The connector's publish gate is `theme_publish`, which refuses without the user's yes
+    in the conversation and is proposed for `ask` in open PR #107.
+  - **Open for Parker.** (a) Is the live theme synced to the bbs-shopify GitHub repo? If it is,
+    a `theme_commit` already lands in git, and the "same change on a branch + PR in bbs-shopify"
+    step in `brand-page-builder` and `product-page` duplicates it. (b) Should `theme_commit`
+    ask? It writes a saved theme version with no undo, though on the live theme nothing reaches
+    buyers before `theme_publish`.
 ---
 
-Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-12-01.
+Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-12-03.

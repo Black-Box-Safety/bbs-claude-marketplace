@@ -1,7 +1,8 @@
 ---
 name: product-page
 description: Use when changing BBS storefront product cards, PDPs, collection grids, pricing display, brand logos, lead times, compliance chips, contract vehicles, quote/RFQ flow, or product metafields — or when a card/PDP renders wrong (missing logo, wrong price mode, absent contract block).
-requires: [shopify, shopify-cli, node]
+requires: [shopify]
+degrades-without: [shopify-cli, node]
 ---
 > **BBS Website pipeline — stage: Storefront.** See `site-wiring-map` for how this fits the whole flow.
 
@@ -30,16 +31,36 @@ Shipped 2026-07-22 (Phase 1). Spec: `docs/superpowers/specs/2026-07-22-product-c
 - CHP carrier bundles (`product.chp-carrier.json` → `main-product-chp-carrier.liquid`, 6 products via templateSuffix) are a separate protected system — generic PDP changes must not touch them.
 - Card is one big `<a>` — no nested interactive elements.
 
-## Tools (idempotent, dry-run default, `--apply` writes; env `SHOPIFY_STORE_DOMAIN` + `SHOPIFY_ADMIN_API_TOKEN`, or run mutations via Shopify MCP)
+## Data tools
 
-- `scripts/setup-manufacturer-metaobjects.mjs` — definition + 46-brand seed; re-run to add brands in bulk
-- `scripts/setup-metafield-definitions.mjs` — the 12 `bbs.*` definitions
-- `scripts/seed-golden-skus.mjs` — 5 test products exercising every render path (pry bar=thin/fallback-brand, First Tactical, Streamlight=key_specs, Paraclete=quote-only+vehicles, ASP=restricted LE)
+- **Any session, cloud included — the Shopify connector.** A metafield, metaobject entry or
+  definition change goes through `graphql_query` and `graphql_mutation` (a mutation asks first).
+  Read the connector's `admin-graphql` guide with `use_skill` before the first call.
+- **Local-only — the bulk scripts** (idempotent, dry-run default, `--apply` writes). They read
+  `SHOPIFY_STORE_DOMAIN` + `SHOPIFY_ADMIN_API_TOKEN` from the environment of the machine that runs
+  them, so they run only where a person has set that token locally, never in a cloud session; a
+  cloud session has no Shopify token and is not given one.
+  - `scripts/setup-manufacturer-metaobjects.mjs` — definition + 46-brand seed; re-run to add brands in bulk
+  - `scripts/setup-metafield-definitions.mjs` — the 12 `bbs.*` definitions
+  - `scripts/seed-golden-skus.mjs` — 5 test products exercising every render path (pry bar=thin/fallback-brand, First Tactical, Streamlight=key_specs, Paraclete=quote-only+vehicles, ASP=restricted LE)
 
-## Deploy + verify (landmines)
+## Theme changes: edit, verify, save (the Shopify connector)
 
-- Confirm live theme id first (`shopify theme list` — it has swapped before; CLAUDE.md holds current).
-- `--only` push **silently no-ops for NEW files when run from repo root** — `cd theme/` first, always verify via pull-and-diff after.
-- Storefront verification: curl clean-cookie flow (POST `form_type=storefront_password&password=pm-sample` to /password w/ cookie jar) — the shared Playwright browser profile gets cookie-poisoned by concurrent sessions.
+- **Read the live theme every time:** `graphql_query` `{ themes(first: 50) { nodes { id name role } } }`
+  and work on the role `MAIN` theme, never a remembered id. It has swapped before; on 2026-12-03 it
+  was "PRIMARY BBS Working Draft".
+- Edit with `theme_bash` on that theme, after reading the connector's `editing-themes` guide with
+  `use_skill`. It is rate-limited, so put related reads and edits in one script.
+- Verify with `theme_screenshot` before saving: it shows the pending edits and renders past the
+  storefront password. Test all card surfaces: /collections/all, home (featured/preferred strips),
+  /search, and a PDP for each golden SKU — one snippet renders everywhere. Desktop and mobile.
+- Save with `theme_commit`; it stays off the storefront until `theme_publish`, which runs only after
+  a yes in this conversation.
+- Keep git in step: the same change on a branch + PR in the bbs-shopify repo; read the changed
+  files back with `theme_bash` and diff them against the branch.
+
+## Local CLI path (a desktop that still pushes by hand; never in a cloud session)
+
+- `--only` push **silently no-ops for NEW files when run from repo root** — `cd theme/` first, always verify via pull-and-diff after. Managed settings ask before every `shopify theme push`.
 - Dev themes 404 on `?preview_theme_id=` — use `shopify theme dev` proxy.
-- Test all card surfaces: /collections/all, home (featured/preferred strips), /search — one snippet renders everywhere.
+- Storefront check without the connector: curl clean-cookie flow (POST `form_type=storefront_password&password=pm-sample` to /password w/ cookie jar) — the shared Playwright browser profile gets cookie-poisoned by concurrent sessions.
