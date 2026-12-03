@@ -24,12 +24,9 @@ sys.path.insert(0, HERE)
 
 import fill_packet_c as fpc  # noqa: E402
 
-try:
-    import fitz
-except ImportError:  # pragma: no cover
-    fitz = None
-
 fcf = fpc._signing()
+# PyMuPDF as the engine imported it, by its current name (None if not installed).
+fitz = fcf.fitz
 TABLE = fcf.load_form_table()
 with open(fpc.VENDOR_PROFILE, encoding="utf-8") as _fh:
     VP = json.load(_fh)

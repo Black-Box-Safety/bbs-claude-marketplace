@@ -309,13 +309,11 @@ def main():
     if len(sys.argv) != 4:
         sys.exit(__doc__)
     packet, inputs_path, output_pdf = sys.argv[1:4]
-    try:
-        import fitz
-    except ImportError:
+    fcf = _signing()
+    fitz = fcf.fitz  # the engine imports PyMuPDF once, by its current name
+    if fitz is None:
         sys.exit("pymupdf required: python -m pip install pymupdf "
                  "(Mac: python3 -m pip install --user pymupdf, or use a venv)")
-    fcf = _signing()
-    fcf.fitz = fitz
     with open(inputs_path, encoding="utf-8") as fh:
         inp = json.load(fh)
     with open(VENDOR_PROFILE, encoding="utf-8") as fh:

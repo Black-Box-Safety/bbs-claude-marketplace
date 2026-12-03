@@ -125,7 +125,7 @@ if ! python3 -c 'import sys' >/dev/null 2>&1; then
     echo "[missing] python3                run: xcode-select --install   then run this script again"
     failed+=("python3")
   fi
-elif python3 -c 'import pypdf, fitz, openpyxl, msal, msal_extensions' >/dev/null 2>&1; then
+elif python3 -c 'import pypdf, pymupdf, openpyxl, msal, msal_extensions' >/dev/null 2>&1; then
   printf '[ok]      %s\n' "$PY_PACKAGES"
 elif [[ $DRY_RUN -eq 1 ]]; then
   printf '[would]   %-22s %s\n' "python packages" "$PY_PACKAGES"
