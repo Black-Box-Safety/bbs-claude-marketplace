@@ -127,7 +127,10 @@ like.
 enter it here, once.** A line whose lane is sourcing (Grainger does not carry it) is not
 `naspo-quote`'s, which prices only from the Grainger connector: send it to `bbs-sourcing`
 first, on this vehicle too, and flag it on the run record. A sourced line is never priced as
-NASPO at cost; whether it joins the same quote or goes separately is the rep's call. It prices, builds the quote, fills and signs the packet, renders and delivers.
+NASPO at cost, and it cannot share the NASPO quote: `bc-quote-entry` refuses any line above cost
+on a `contract: NASPO` spec. It goes on its own quote outside NASPO, and whether to offer it at
+all is the rep's call. `naspo-quote` prices, builds the quote, fills and signs the packet,
+renders and delivers.
 Gates 5 through 8 still bind, but on the state path they are conditions checked against that
 one run, not four further invocations. It is not decomposable: handing it the run again at a
 later gate re-runs its earlier sections and produces two prices and two quote numbers for
