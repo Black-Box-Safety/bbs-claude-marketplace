@@ -111,7 +111,7 @@ def _setup(d, total, signer=None, kinds=KINDS):
     for kind in kinds:
         path = os.path.join(d, kind + ".pdf")
         if blanks:
-            src = fitz.open(os.path.join(blanks, kind + ".pdf"))
+            src = fpc._signing().open_pdf(os.path.join(blanks, kind + ".pdf"))
             if kind == "OBS4007C":
                 for p in src:
                     for w in p.widgets() or []:
@@ -155,7 +155,7 @@ def _run(*argv):
 
 
 def _inspect(path):
-    doc = fitz.open(path)
+    doc = fpc._signing().open_pdf(path)  # by bytes: no Windows lock on the temp dir
     stamped = [p.number + 1 for p in doc if any(
         img for img in p.get_images())]
     values = {w.field_name: w.field_value for p in doc for w in (p.widgets() or [])}
@@ -265,7 +265,7 @@ def _fill(d, kind, build, spec):
     form.save(os.path.join(d, kind + ".pdf"))
     fcf.fill_form(dict(spec, form="other", src=kind + ".pdf", out=kind + "-out.pdf"),
                   {}, d, d)
-    return fitz.open(os.path.join(d, kind + "-out.pdf"))
+    return fcf.open_pdf(os.path.join(d, kind + "-out.pdf"))  # by bytes: no Windows lock
 
 
 def test_pd843_broker_agent_declaration_carries_its_value():

@@ -175,7 +175,7 @@ def survey(paths, fcf, fitz):
     table = fcf.load_form_table()
     out = []
     for path in paths:
-        doc = fitz.open(path)
+        doc = fcf.open_pdf(path)  # never by path: no Windows lock on the agency's file
         kinds, fields = [], {}
         for pno, page in enumerate(doc):
             hits = fcf.classify_page(page.get_text(), table)
@@ -310,14 +310,14 @@ def main():
         sys.exit(__doc__)
     packet, inputs_path, output_pdf = sys.argv[1:4]
     fcf = _signing()
+    fcf.utf8_output()
     fitz = fcf.fitz  # the engine imports PyMuPDF once, by its current name
     if fitz is None:
         sys.exit(f"pymupdf required: {fcf.PYMUPDF_INSTALL}")
     problem = fcf.pymupdf_problem(fitz)  # the verified window, kept in the engine
     if problem:
         sys.exit(f"STOP: {problem}")
-    with open(inputs_path, encoding="utf-8") as fh:
-        inp = json.load(fh)
+    inp = fcf.read_json(inputs_path)
     with open(VENDOR_PROFILE, encoding="utf-8") as fh:
         vp = json.load(fh)
     paths = [packet] + list(inp.get("attachments") or [])
@@ -354,14 +354,12 @@ def main():
             sys.exit("STOP: " + "\n".join(unapplied) + "\nNothing written.")
         merged = fitz.open()
         for form in spec["forms"]:
-            part = fitz.open(os.path.join(staging, form["out"]))
+            part = fcf.open_pdf(os.path.join(staging, form["out"]))
             merged.insert_pdf(part)
             part.close()
-        tmp = os.path.join(staging, "merged.pdf")
-        merged.save(tmp)
+        data = merged.tobytes()
         merged.close()
-        os.makedirs(os.path.dirname(os.path.abspath(output_pdf)), exist_ok=True)
-        shutil.move(tmp, output_pdf)
+        fcf.write_pdf(output_pdf, data)  # one write; waits out a brief Windows lock
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
