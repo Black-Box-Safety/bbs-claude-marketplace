@@ -195,8 +195,9 @@ Grainger lines priced from Grainger, beside lines that are a bid (Parker, 2026-1
 `unknown` is written `[FLAG: vehicle not named — <its reason>]` and asked of the rep at
 /ca-rfq Gate 1. Do not fill it from the buyer's history or from an all-Grainger list: tested
 on 26 past deals against the Business Central CONTRACT code (2026-11-30), the classifier read
-a vehicle in 8 requests, misread none, and answered unknown on the other 18, where the rep
-decided. History is worth showing the rep with
+a vehicle in 7 requests, misread none, and answered unknown on the other 19, where the rep
+decided. That was a one-time check on the live desk folders; the deals are not packaged here,
+and the cases it turned up are in the script's own `--self-test`. History is worth showing the rep with
 the question; it is not the answer. When the rep quotes under a different vehicle from the one
 the request names (a competitive request quoted on the NASPO LPA), the line records both and
 who decided: `quoted as NASPO MRO LPA 7-25-51-02.03 per <rep>; RFQ itself is competitive (…)`.

@@ -367,31 +367,44 @@ class StageNotApplicableError(Exception):
     pass
 
 
+_VK_WORDS = [
+    ("naspo", r"\bnaspo\b|\bprovision\s+connect\b"),
+    ("bpo", r"\bbpo\b|\bblanket\s+(?:purchase\s+order|p\.?o\.?)(?!\w)"),
+    ("competitive", r"\bcompetitive\b|\bopen[\s-]+market\b|\binformal\b|\bfair\s*(?:and|&)\s*reasonable\b"
+                    r"|\b(?:sb\s*/\s*)?dvbe\s+option\b"),
+]
+_VK_NEG = re.compile(r"\bnon\b(?![\s-]*it\b)|\b(?:not|no|n/a|without|except|instead|rather)\b|\bnot\s+applicable\b|\bdoes\s*n.t\s+apply\b")
+_VK_HEDGE = re.compile(r"\?|\b(?:likely|possibly|probably|maybe|tbd|pending|unknown|unsure|unconfirmed|confirm)\b")
+
+
 def vehicle_kind_of(v):
     """naspo, bpo, competitive or unknown, from a Vehicle header value.
 
-    The first words decide, because the rest of the line is often the reason: "competitive, not
-    NASPO" is competitive, and "quoted as NASPO ...; RFQ itself is competitive" is naspo. A blank,
-    a bracketed placeholder ("[FLAG: ...] Likely NASPO", "[not recorded]") or a line that names no
-    vehicle is unknown, never a default: the rep names it (/ca-rfq Gate 1).
+    Read it the way a careful rep would, and answer unknown whenever the line leaves doubt; an
+    unknown vehicle is asked of the rep (/ca-rfq Gate 1), never defaulted.
+    - Blank, or a bracketed placeholder ("[FLAG: ...] Likely NASPO", "[not recorded]"): unknown.
+      A bracketed note later in the line is commentary and is not read.
+    - A hedge anywhere ("Likely", "TBD", "?", "pending", "confirm"): unknown.
+    - The first phrase decides, up to the first comma, semicolon, parenthesis, dash or full
+      stop; what follows is the rep's reasoning ("competitive, not NASPO" is competitive;
+      "NASPO ... (agency default; ... not a competitive bid)" is NASPO).
+      "quoted as <vehicle> ...; RFQ itself is <other>" is the rep's recorded override: the
+      words after "quoted as" decide.
+    - In that phrase, a negated vehicle ("Non NASPO", "Not a NASPO order", "NASPO not
+      applicable") or two vehicles ("BPO or NASPO", "Fair and Reasonable via NASPO LPA"): unknown.
     """
     v = (v or "").strip()
     if not v or v.startswith("["):
         return "unknown"
-    low = v.lower()
-    if re.match(r"(?:competitive|open[\s-]+market|informal|fair\s*(?:and|&)\s*reasonable|(?:sb\s*/\s*)?dvbe\s+option)\b", low):
-        return "competitive"
-    # A vehicle named only to be denied ("Non NASPO; informal", "Not a NASPO order") is not a
-    # vehicle: the line is unknown and the rep says what it is.
-    if re.search(r"\b(?:not|non|no)\b[\s-]*(?:an?\s+)?(?:naspo|provision connect|bpo)\b", low):
+    low = re.sub(r"\[[^\]]*\]", " ", v.lower())
+    if _VK_HEDGE.search(low):
         return "unknown"
-    if re.search(r"\b(?:naspo|provision connect)\b", low):
-        return "naspo"
-    if re.search(r"\bbpo\b|blanket purchase order", low):
-        return "bpo"
-    if re.search(r"\bcompetitive\b", low):
-        return "competitive"
-    return "unknown"
+    low = re.sub(r"^\s*quoted\s+as\s+", "", low)
+    head = re.split(r"\s[\u2014\u2013-]+\s|[;,(\u2014]|\.(?=\s|$)", low, maxsplit=1)[0]
+    if _VK_NEG.search(head):
+        return "unknown"
+    kinds = {kind for kind, rx in _VK_WORDS if re.search(rx, head)}
+    return kinds.pop() if len(kinds) == 1 else "unknown"
 
 
 def vehicle_kind(rec):

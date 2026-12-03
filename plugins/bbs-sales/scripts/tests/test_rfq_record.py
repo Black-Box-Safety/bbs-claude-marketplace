@@ -173,6 +173,21 @@ class TestValidationAndStages(unittest.TestCase):
             ("non-NASPO", "unknown"),
             ("Non NASPO; informal", "unknown"),
             ("Not a NASPO order \u2014 informal", "unknown"),
+            # Second review, 2026-12-01: hedged or two-way lines are never NASPO.
+            ("Likely NASPO", "unknown"),
+            ("NASPO? rep to confirm", "unknown"),
+            ("TBD (NASPO or competitive)", "unknown"),
+            ("BPO or NASPO", "unknown"),
+            ("NASPO not applicable", "unknown"),
+            ("NASPO: N/A", "unknown"),
+            ("Unknown - possibly NASPO", "unknown"),
+            ("Pending: NASPO", "unknown"),
+            ("Fair and Reasonable via NASPO LPA", "unknown"),
+            # The first phrase decides; the rest is the rep's reasoning.
+            ("Competitive. Basis: formal CHP Request for Quotation, no NASPO or other vehicle named. "
+             "Agency default is NASPO MRO LPA 7-25-51-02.03", "competitive"),
+            ("NASPO ValuePoint 07-25-51-02.3 (CA State Agency) \u2014 agency default; the workbook's "
+             "Contract Price column corroborates a contract buy, not a competitive bid", "naspo"),
             ("Fair & Reasonable", "competitive"),
         ]
         for v, want in cases:
@@ -189,6 +204,9 @@ class TestValidationAndStages(unittest.TestCase):
             "competitive": "",
             "DGS BPO 1-24-56-78": "",
             "Non NASPO; informal": "",
+            "NASPO not applicable": "",
+            "TBD (NASPO or competitive)": "",
+            "Likely NASPO": "",
             "[FLAG: not named]": "",
         }
         for veh, grainger in cases.items():
