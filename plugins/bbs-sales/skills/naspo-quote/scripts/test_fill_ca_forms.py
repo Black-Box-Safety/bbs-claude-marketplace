@@ -996,7 +996,8 @@ def test_utf8_output_lets_a_cp1252_pipe_print_the_flag():
         pipe.flush()
     finally:
         sys.stdout, sys.stderr = real_out, real_err
-    assert raw.getvalue().decode("utf-8") == "⚑ SIGNATURE REQUIRED\n"
+    # Windows ends the line with \r\n; the symbol is what this is about.
+    assert raw.getvalue().decode("utf-8").splitlines() == ["⚑ SIGNATURE REQUIRED"]
 
 
 def test_open_pdf_hands_pymupdf_bytes_not_a_path():
