@@ -19,7 +19,8 @@ import sys
 try:
     import fitz
 except ImportError:
-    sys.exit("pymupdf required: python -m pip install pymupdf (Mac: python3 -m pip install --user pymupdf, or use a venv)")
+    from fill_ca_forms import PYMUPDF_INSTALL  # the verified window, kept in one place
+    sys.exit(f"pymupdf required: {PYMUPDF_INSTALL}")
 
 
 def main():

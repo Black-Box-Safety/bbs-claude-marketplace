@@ -23,7 +23,7 @@ def main():
     try:
         import fitz
     except ImportError:
-        sys.exit("pymupdf is required: pip install pymupdf")
+        sys.exit('pymupdf is required: pip install "pymupdf>=1.26.5,<2"')
 
     doc = fitz.open(pdf_path)
     pages = wanted or list(range(1, doc.page_count + 1))

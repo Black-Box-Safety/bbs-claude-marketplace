@@ -111,6 +111,7 @@ class _Doc:
 class _FakeFitz:
     """Every blank form carries one field, 'Signature'."""
     Rect = _Rect
+    VersionBind = fill_ca_forms.PYMUPDF_FLOOR   # inside the verified window by definition
 
     class Pixmap:
         def __init__(self, path):
@@ -521,27 +522,19 @@ def _header(kind):
 
 
 def _real_pdf(path, pages):
-    """pages: [(header text, [(name, type, value)])]. Types: text, check, sig."""
-    import fitz as real
-    doc = real.open()
+    """pages: [(header text, [(name, type, value)])]. Types: text, check, sig.
+
+    Built by pdf_fixture as raw objects, so the file is the same on every PyMuPDF."""
+    import pdf_fixture
+    form = pdf_fixture.Form()
     for header, fields in pages:
-        page = doc.new_page()
-        page.insert_text((40, 40), header, fontsize=9)
+        page = form.page(header, fontsize=9)
         y = 80
         for name, ftype, value in fields:
-            w = real.Widget()
-            w.field_name = name
-            w.rect = real.Rect(40, y, 300, y + 18)
-            w.field_type = {"text": real.PDF_WIDGET_TYPE_TEXT,
-                            "check": real.PDF_WIDGET_TYPE_CHECKBOX,
-                            "sig": real.PDF_WIDGET_TYPE_SIGNATURE}[ftype]
-            if value and ftype == "text":
-                w.field_value = value
-            page.add_widget(w)
+            form.field(page, name, ftype, (40, y, 300, y + 18), value=value or None)
             y += 30
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    doc.save(path)
-    doc.close()
+    form.save(path)
 
 
 def _real_png(path):

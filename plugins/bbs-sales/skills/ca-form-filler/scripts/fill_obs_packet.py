@@ -968,8 +968,10 @@ def require_dependencies():
         except ImportError:
             missing.append(package)
     if missing:
+        # PyMuPDF is held to the window fill_ca_forms is verified on (PYMUPDF_SPEC there).
+        verified = {"pymupdf": '"%s"' % _signing().PYMUPDF_SPEC}
         sys.exit(f"missing dependencies: {' '.join(missing)}\n"
-                 f"install with: pip install {' '.join(missing)}")
+                 f"install with: pip install {' '.join(verified.get(p, p) for p in missing)}")
 
 
 USAGE = ("Usage: python fill_obs_packet.py <blank_packet.pdf> <inputs.json> <output.pdf>\n"
