@@ -359,6 +359,7 @@ def main():
             part.close()
         data = merged.tobytes()
         merged.close()
+        os.makedirs(os.path.dirname(os.path.abspath(output_pdf)), exist_ok=True)
         fcf.write_pdf(output_pdf, data)  # one write; waits out a brief Windows lock
     finally:
         shutil.rmtree(staging, ignore_errors=True)

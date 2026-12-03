@@ -52,15 +52,17 @@ class _Reader:
 
 _STUB = types.SimpleNamespace(PdfReader=_Reader)
 # mine_precedents binds pypdf when it is imported, so the stub only has to stand in for
-# that import; what was in sys.modules goes straight back. pytest imports every test file
-# before it runs any, so a stub left there replaces pypdf for every other suite in the run
-# (the Packet B fill tests then fail on `from pypdf import PdfWriter`). mine() below points
-# mine_precedents at the stub for each call and back again.
+# that one import, and mine_precedents keeps it from then on; this file is the only one
+# that imports mine_precedents, so it is always the first. What was in sys.modules goes
+# straight back: pytest imports every test file before it runs any, so a stub left there
+# replaces pypdf for every other suite in the run (the Packet B fill tests then fail on
+# `from pypdf import PdfWriter`).
 _before = sys.modules.get("pypdf")
 sys.modules["pypdf"] = _STUB
 sys.path.insert(0, HERE)
 try:
     import mine_precedents  # noqa: E402
+    assert mine_precedents.pypdf is _STUB, "mine_precedents was imported before this file"
 finally:
     if _before is None:
         sys.modules.pop("pypdf", None)
@@ -80,14 +82,13 @@ def mine(corpus):
             with open(os.path.join(root, name), "wb") as f:
                 f.write(b"%PDF-1.4 stub\n")
         out = os.path.join(root, "mine.json")
-        argv, real = sys.argv, mine_precedents.pypdf
+        argv = sys.argv
         sys.argv = ["mine_precedents.py", root, "--out", out]
-        mine_precedents.pypdf = _STUB
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 mine_precedents.main()
         finally:
-            sys.argv, mine_precedents.pypdf = argv, real
+            sys.argv = argv
         with open(out) as f:
             return json.load(f)
 

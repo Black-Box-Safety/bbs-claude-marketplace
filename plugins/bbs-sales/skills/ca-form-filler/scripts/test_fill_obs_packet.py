@@ -39,6 +39,10 @@ import fill_obs_packet as fop  # noqa: E402
 
 # PyMuPDF as the engine imported it, by its current name (None if not installed).
 fitz = fop._signing().fitz
+# main() refuses a PyMuPDF outside the engine's verified window, so a full run can
+# only happen inside it. Outside, the end-to-end runs skip and naspo-quote's
+# test_installed_pymupdf_is_inside_the_verified_window fails once, loudly.
+RUNNABLE = fitz is not None and not fop._signing().pymupdf_problem(fitz)
 
 with open(fop.VENDOR_PROFILE, encoding="utf-8") as _fh:
     VP = json.load(_fh)
@@ -548,7 +552,7 @@ def _full_blank(path, inp, **packet):
     doc.close()
 
 
-def _run_packet(d, **packet):
+def _run_packet(d, make_deal=True, **packet):
     """Run main() on a stand-in packet. Returns (deal folder, printed, exit)."""
     inp = _signing_inputs(d)
     blank = os.path.join(d, "blank.pdf")
@@ -557,7 +561,8 @@ def _run_packet(d, **packet):
     with open(inputs, "w", encoding="utf-8") as fh:
         json.dump(inp, fh)
     deal = os.path.join(d, "deal")
-    os.makedirs(deal)
+    if make_deal:
+        os.makedirs(deal)
     argv, out, code = sys.argv, io.StringIO(), None
     sys.argv = ["fill_obs_packet.py", blank, inputs, os.path.join(deal, "packet.pdf")]
     try:
@@ -571,7 +576,7 @@ def _run_packet(d, **packet):
 
 
 def test_a_run_writes_one_signed_packet_and_nothing_else():
-    if fitz is None:
+    if not RUNNABLE:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -605,7 +610,7 @@ def test_a_run_writes_one_signed_packet_and_nothing_else():
 
 
 def test_a_run_that_stops_writes_nothing():
-    if fitz is None:
+    if not RUNNABLE:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -620,7 +625,7 @@ def test_a_run_as_windows_runs_it_keeps_dashes_and_prints_flags():
     encoding made an error (on Windows it would read UTF-8 as cp1252). The
     inputs come with a byte-order mark, as Notepad can save them, and a dash and
     a curly apostrophe that must reach the packet exactly as written."""
-    if fitz is None:
+    if not RUNNABLE:
         return
     if sys.version_info < (3, 10):
         return  # -X warn_default_encoding arrived in 3.10
@@ -659,7 +664,7 @@ def test_a_run_as_windows_runs_it_keeps_dashes_and_prints_flags():
 def test_a_run_under_windows_file_locking():
     """On Linux, emulate Windows: os.replace and os.remove refuse a file this
     process still holds open. On Windows the OS enforces it for real."""
-    if fitz is None:
+    if not RUNNABLE:
         return
     import tempfile
     fd_dir = "/proc/self/fd"
@@ -698,6 +703,57 @@ def test_a_run_under_windows_file_locking():
             os.replace, os.remove = real_replace, real_remove
         assert code is None, code
         assert os.listdir(deal) == ["packet.pdf"], os.listdir(deal)
+
+
+def test_a_mistyped_deal_folder_stops_and_creates_nothing():
+    """Before 0.16.16 a missing output folder failed the run; 0.16.16's write_pdf
+    created it, so a typo in the deal path put the signed packet in a new folder
+    nobody would look in. The run must stop, and make no folder."""
+    if not RUNNABLE:
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        deal, _printed, code = _run_packet(d, make_deal=False)
+        assert code and str(code).startswith("STOP:"), code
+        assert "does not exist" in str(code) and "No packet written" in str(code), code
+        assert not os.path.exists(deal), "the run created the mistyped folder"
+
+
+def test_pymupdf_2x_stops_main_before_anything_is_written():
+    """Packet B is held to the engine's verified PyMuPDF window, as the NASPO filler
+    and Packet C are. Modelled on naspo-quote's test of the same name."""
+    if fitz is None:
+        return  # require_dependencies() stops first without PyMuPDF installed
+    import tempfile
+    engine = fop._signing()
+
+    class Fitz2:
+        VersionBind = "2.2"
+
+        @staticmethod
+        def open(*args, **kw):
+            raise AssertionError("main() opened a PDF on PyMuPDF 2.x")
+
+    with tempfile.TemporaryDirectory() as d:
+        deal = os.path.join(d, "deal")
+        os.makedirs(deal)
+        inputs = os.path.join(d, "inputs.json")
+        with open(inputs, "w", encoding="utf-8") as fh:
+            json.dump(_signing_inputs(d), fh)
+        argv, real, code = sys.argv, engine.fitz, None
+        sys.argv = ["fill_obs_packet.py", os.path.join(d, "blank.pdf"), inputs,
+                    os.path.join(deal, "packet.pdf")]
+        engine.fitz = Fitz2
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                fop.main()
+        except SystemExit as e:
+            code = e.code
+        finally:
+            sys.argv, engine.fitz = argv, real
+        assert code and str(code).startswith("STOP: PyMuPDF 2.2 is installed"), code
+        assert engine.PYMUPDF_SPEC in str(code), code
+        assert os.listdir(deal) == [], os.listdir(deal)
 
 
 def main():
