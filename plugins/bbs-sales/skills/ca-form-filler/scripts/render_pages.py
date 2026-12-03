@@ -20,10 +20,13 @@ def main():
     pdf_path, out_dir = sys.argv[1], sys.argv[2]
     wanted = [int(a) for a in sys.argv[3:]]
 
-    try:
-        import fitz
+    try:  # PyMuPDF by its own name; `fitz` is the deprecated alias, for old installs only
+        import pymupdf as fitz
     except ImportError:
-        sys.exit("pymupdf is required: pip install pymupdf")
+        try:
+            import fitz
+        except ImportError:
+            sys.exit("pymupdf is required: pip install pymupdf")
 
     doc = fitz.open(pdf_path)
     pages = wanted or list(range(1, doc.page_count + 1))

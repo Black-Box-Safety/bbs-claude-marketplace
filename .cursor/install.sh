@@ -33,7 +33,7 @@ export PATH="$HOME/.npm-global/bin:$HOME/.local/bin:$PATH"
 
 echo "==> Versions"
 python3 --version
-python3 -c "import yaml, pypdf, fitz, anthropic; print('pyyaml', yaml.__version__, '| pypdf', pypdf.__version__, '| pymupdf', fitz.__version__, '| anthropic', anthropic.__version__)"
+python3 -c "import yaml, pypdf, pymupdf, anthropic; print('pyyaml', yaml.__version__, '| pypdf', pypdf.__version__, '| pymupdf', pymupdf.__version__, '| anthropic', anthropic.__version__)"
 claude --version
 
 echo "==> Bootstrap complete"

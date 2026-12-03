@@ -293,7 +293,7 @@ $realPython = Get-Command python -CommandType Application -All -ErrorAction Sile
   Where-Object { $_.Source -notlike '*\WindowsApps\*' } |
   Select-Object -First 1
 if ($realPython) {
-  & $realPython.Source -c "import pypdf, fitz, openpyxl, msal, msal_extensions" > $null 2>&1
+  & $realPython.Source -c "import pypdf, pymupdf, openpyxl, msal, msal_extensions" > $null 2>&1
   $pyHave = ($LASTEXITCODE -eq 0)
   if ($pyHave) {
     Write-Host ("[ok]      {0}" -f ($pyPackages -join ', '))

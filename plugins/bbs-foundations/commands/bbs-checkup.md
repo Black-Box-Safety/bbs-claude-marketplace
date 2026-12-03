@@ -74,7 +74,7 @@ report format at the end. Read-only: create/modify nothing, send nothing.
     - **Python.** Windows: the first `python` from
       `Get-Command python -CommandType Application -All` whose path is not under
       `\WindowsApps\` (that is the Microsoft Store stub; if it is the only hit, python is
-      missing). macOS: `python3`. Run `<that interpreter> -c "import pypdf, fitz, openpyxl"`.
+      missing). macOS: `python3`. Run `<that interpreter> -c "import pypdf, pymupdf, openpyxl"`.
     - **docx.** Resolve it the way a Node script does — through NODE_PATH, not from the
       current folder: `node -e "require.resolve('docx')"`. The commons Word skill builds
       `.docx` files with it.
