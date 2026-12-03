@@ -1415,13 +1415,34 @@ Write it up with evidence and move to the next slice. Do not idle.
 - **NASPO quote path, one orchestrator, price method per line — RULED 2026-11-30.** Parker, in
   the California RFQ Response project (thread "Untangle overlapping RFQ skills and agents"):
   1. "we are trying to move towards quoting from BC for NASPO." The Business Central sales
-     quote is the NASPO quote path; Provision Connect is legacy, kept readable on old records.
+     quote is the NASPO quote path BBS is moving to; Provision Connect is legacy, kept readable
+     on old records.
   2. "yes one path if the ai can differentiate NASPO request vs competitive." `/ca-rfq` is the
-     one orchestrator, conditional on a tested classifier (fixed signals with evidence; unknown
-     stops and asks the rep; zero wrong calls on past deals against the BC CONTRACT code).
-  3. "deals can be competitive and use grainger pricing, that is why they are indiviidually
+     one orchestrator, conditional on a classifier that can tell them apart. The test bar is
+     this project's working standard, not Parker's words: fixed signals with evidence, unknown
+     stops and asks the rep, zero wrong calls on past deals against the BC CONTRACT code.
+  3. "deals can be competitive and use grainger pricing, that is why they are indiviidually [sic]
      lines using the methodology not the rfq." The vehicle routes the request (forms, DVBE
      incentive, DGS BPO to Brenda); each line's price method is set per line from its lane.
+- **Deploys, `gh api` merges and connector writes ask first; read-only connector tools allowed
+  on the cloud prefix — RULED 2026-12-01, NOT YET IN EFFECT.** Parker, in session, on a list of
+  gaps found while shipping the Business Central value-entries tools: "ok yes add all
+  suggrsted". Earlier the same day: "yes add it to the allow" (the read-only
+  `bc_value_entries_summary` tool, PR #113, merged).
+  - In `ask`: the Vercel connector's deploy, promote and rollback; a merge or a draft flip made
+    with `gh api`; `crm_update_record`; Supabase `apply_migration`; Shopify
+    `graphql_mutation`; QuickBooks invoice and estimate create, update and delete. In `deny`:
+    auto-merge through `gh api`, REST or GraphQL. In `allow`: the Grainger and Business Central read tools under
+    the prefix a cloud session uses.
+  - **No ask on a read.** The first draft also put Supabase `execute_sql` in `ask`, which would
+    have prompted on every catalog lookup. Parker, same session: "remove the supabase swql
+    rule ... i dont want asks on that or any read really". Taken out before merge; `execute_sql`
+    stays allowed. An `ask` rule names a tool that only writes, sends, buys, deploys or merges.
+  - This amends "A merge waits for Parker's Allow" (2026-11-13), which did not cover `gh api`.
+    Detail and name status: `plugins/bbs-foundations/docs/MANAGED-SETTINGS.md`, "Deploys,
+    `gh api` merges and connector writes ask first".
+  - Not in effect until Parker re-pastes `bbs-managed-settings.json` in the admin console and
+    sets the same connector tools to ask there.
 ---
 
-Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-11-30.
+Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-12-01.

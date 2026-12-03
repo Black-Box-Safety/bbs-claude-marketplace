@@ -9,7 +9,7 @@ degrades-without: [firecrawl, ca-procurement-intel, business-central]
 
 # BBS Sourcing Skill
 
-This skill converts a competitive-bid RFQ into a sourcing brief plus vendor outreach emails. It works for Black Box Safety sales reps responding to California state government RFQs where pricing has to come from direct accounts, wholesalers, or retail — not from NASPO/Grainger.
+This skill converts a competitive-bid RFQ into a sourcing brief plus vendor outreach emails. It works for Black Box Safety sales reps responding to California state government RFQs where a line's pricing has to come from direct accounts, wholesalers, or retail because Grainger does not carry it. That is decided per line, not per request.
 
 The skill has three modes, auto-detected from context:
 

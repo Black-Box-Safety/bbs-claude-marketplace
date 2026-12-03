@@ -41,6 +41,10 @@ The RFQ email tells you the items. The folder usually tells you everything else.
 
 Extract for each line: Grainger item number, description, quantity, UOM.
 
+A line with no Grainger item number (lane `sourcing` in `RFQ.md`) is not priced here, and
+never at the Grainger connector by guesswork: it goes to `bbs-sourcing` (`/ca-rfq` Gate 4)
+and is flagged for the rep. This skill prices the Grainger lines only.
+
 ## 2. Price against the right account
 
 ```
@@ -215,7 +219,7 @@ These forms clip overflowing text silently and radio groups can render with two
 options filled. Render every page and actually look at it:
 
 ```bash
-python -c "import fitz, os, tempfile; [p.get_pixmap(dpi=110).save(os.path.join(tempfile.gettempdir(), f'v{i}.png')) for i,p in enumerate(fitz.open('filled.pdf'))]"
+python -c "import pymupdf, os, tempfile; [p.get_pixmap(dpi=110).save(os.path.join(tempfile.gettempdir(), f'v{i}.png')) for i,p in enumerate(pymupdf.open('filled.pdf'))]"
 ```
 
 Check: no clipped values, one radio selected per group, signatures on the line

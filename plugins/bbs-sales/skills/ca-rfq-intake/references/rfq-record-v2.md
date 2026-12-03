@@ -20,7 +20,8 @@ Each is a `**Key:** value` line. Unknown is `[FLAG: why]`, never a guess.
 - Vehicle: NASPO ValuePoint, DGS BPO, or competitive.
 - Pricing rule: what the request says about price, if anything. The method itself is set per
   line, in the Pricing table's Strategy (Parker, 2026-11-30): a competitive request can carry
-  Grainger lines at cost beside lines that are a bid.
+  Grainger-priced lines beside lines that are a bid. What a Grainger line sells at is
+  canonical-facts' "Grainger sell rule, by channel", not this file.
 - Rep: Kim Quezon or Aanya Samarasinghe, from the buyer CLAUDE.md Account owner line.
 - CRM RFQ: RFQ-00xxxx, or `[not in CRM]`. Looked up read-only; never created here.
 - BC quote: SQ-10xxxx, or `none`. Set when the quote is read back from BC.
