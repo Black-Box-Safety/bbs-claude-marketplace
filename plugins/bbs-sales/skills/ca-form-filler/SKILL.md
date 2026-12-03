@@ -205,7 +205,8 @@ the worked example, not the command for every packet.
 It fills every AcroForm field, then writes the company-name lines that have no fillable
 field as text annotations at the coordinates in the profile. It needs `pypdf` and
 `pymupdf`, checks for both before touching the packet, and prints the install command if
-either is missing (`python -m pip install pypdf pymupdf`).
+either is missing (`python -m pip install pypdf "pymupdf>=1.26.5,<2"`; PyMuPDF 2.x writes a
+wrong PD 843 and STD 204, so `fill_ca_forms.py` stops on it).
 
 **It writes the packet only if every field validates**, so a non-zero exit means there is
 no output file rather than a half-filled one. Read any `NOTE:` lines: a checkbox ticked
