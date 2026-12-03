@@ -37,6 +37,9 @@ sys.path.insert(0, HERE)
 
 import fill_obs_packet as fop  # noqa: E402
 
+# PyMuPDF as the engine imported it, by its current name (None if not installed).
+fitz = fop._signing().fitz
+
 with open(fop.VENDOR_PROFILE, encoding="utf-8") as _fh:
     VP = json.load(_fh)
 TEMPLATE = os.path.join(os.path.dirname(HERE), "assets", "inputs_template.json")
@@ -363,6 +366,8 @@ def test_missing_png_stops_before_any_packet():
 
 
 def test_a_delegate_with_no_png_on_file_gets_blank_flagged_rep_lines():
+    if fitz is None:  # _pngs() draws the stand-in signature images with PyMuPDF
+        return
     import tempfile
     kim = _delegate("Kim Quezon")
     assert kim["signature_image"] is None
@@ -407,7 +412,6 @@ def _signing_inputs(d):
 def _stamp_on(pdf, inp):
     """stamp_signatures on the packet at pdf, in memory, as main() runs it.
     Returns (flags, stamped page numbers, widget names left)."""
-    import fitz
     plan = fop.signing_plan(fop.load_profile(), inp)
     fop.check_images(plan, inp)
     doc = fop._signing().open_pdf(pdf)  # by bytes: no Windows lock on the temp dir
@@ -421,9 +425,7 @@ def _stamp_on(pdf, inp):
 
 
 def test_stamping_flags_a_page_the_form_table_cannot_identify():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -435,7 +437,6 @@ def test_stamping_flags_a_page_the_form_table_cannot_identify():
 
 def _synthetic_packet(path, obs1000_sigs=1, pd843_header="PD843"):
     """24 pages; the signature pages carry the form table's markers and fields."""
-    import fitz
     fcf = fop._signing()
     table = fcf.load_form_table()
     by_page = {ln[2]: ln for ln in fop.SIGNATURE_LINES}
@@ -459,7 +460,6 @@ def _synthetic_packet(path, obs1000_sigs=1, pd843_header="PD843"):
 
 
 def _pngs(root):
-    import fitz
     fcf = fop._signing()
     for d in DELEGATES:
         if d["signature_image"]:
@@ -471,9 +471,7 @@ def _pngs(root):
 
 
 def test_stamping_puts_a_png_on_every_line_and_no_text():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -486,9 +484,7 @@ def test_stamping_puts_a_png_on_every_line_and_no_text():
 
 
 def test_stamping_flags_obs1000_when_its_field_is_ambiguous():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -499,9 +495,7 @@ def test_stamping_flags_obs1000_when_its_field_is_ambiguous():
 
 
 def test_stamping_stops_when_a_signature_page_reads_as_another_form():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -529,7 +523,6 @@ def _full_blank(path, inp, **packet):
     plus a widget for every field the filler writes, on that field's page.
     Real CDCR names go in through /T, because PyMuPDF 2.x's add_widget rejects
     some of them (it splits on "." and leaves parentheses unbalanced)."""
-    import fitz
     _synthetic_packet(path, **packet)
     with open(path, "rb") as fh:
         doc = fitz.open(stream=fh.read(), filetype="pdf")
@@ -578,9 +571,7 @@ def _run_packet(d, **packet):
 
 
 def test_a_run_writes_one_signed_packet_and_nothing_else():
-    try:
-        import fitz
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -614,9 +605,7 @@ def test_a_run_writes_one_signed_packet_and_nothing_else():
 
 
 def test_a_run_that_stops_writes_nothing():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -631,9 +620,7 @@ def test_a_run_as_windows_runs_it_keeps_dashes_and_prints_flags():
     encoding made an error (on Windows it would read UTF-8 as cp1252). The
     inputs come with a byte-order mark, as Notepad can save them, and a dash and
     a curly apostrophe that must reach the packet exactly as written."""
-    try:
-        import fitz
-    except ImportError:
+    if fitz is None:
         return
     if sys.version_info < (3, 10):
         return  # -X warn_default_encoding arrived in 3.10
@@ -672,9 +659,7 @@ def test_a_run_as_windows_runs_it_keeps_dashes_and_prints_flags():
 def test_a_run_under_windows_file_locking():
     """On Linux, emulate Windows: os.replace and os.remove refuse a file this
     process still holds open. On Windows the OS enforces it for real."""
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     fd_dir = "/proc/self/fd"

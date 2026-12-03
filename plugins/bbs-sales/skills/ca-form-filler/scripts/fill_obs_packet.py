@@ -892,9 +892,8 @@ def stamp_signatures(doc, plan):
     as the single signature widget on its page; if that is not exactly one, the
     line is left blank and flagged rather than guessed.
     """
-    import fitz
     fcf = _signing()
-    fcf.fitz = fitz
+    fitz = fcf.fitz  # the engine imports PyMuPDF once, by its current name
     table = fcf.load_form_table()
     flags, errors = [], []
     for ln in plan["lines"]:
@@ -957,14 +956,22 @@ def inspect(blank_pdf):
 def require_dependencies():
     """Fail before touching the packet, not halfway through writing it."""
     missing = []
-    for module, package in (("pypdf", "pypdf"), ("fitz", "pymupdf")):
-        try:
-            __import__(module)
-        except ImportError:
+    # PyMuPDF is tried by its own name first: `fitz` is the old alias, which 2.x
+    # warns on and will drop, so it only counts for an install that has no other.
+    for modules, package in ((("pypdf",), "pypdf"), (("pymupdf", "fitz"), "pymupdf")):
+        for module in modules:
+            try:
+                __import__(module)
+                break
+            except ImportError:
+                continue
+        else:
             missing.append(package)
     if missing:
+        # PyMuPDF is held to the window fill_ca_forms is verified on (PYMUPDF_SPEC there).
+        verified = {"pymupdf": '"%s"' % _signing().PYMUPDF_SPEC}
         sys.exit(f"missing dependencies: {' '.join(missing)}\n"
-                 f"install with: pip install {' '.join(missing)}")
+                 f"install with: pip install {' '.join(verified.get(p, p) for p in missing)}")
 
 
 USAGE = ("Usage: python fill_obs_packet.py <blank_packet.pdf> <inputs.json> <output.pdf>\n"
@@ -995,7 +1002,7 @@ def main():
     # through writes nothing, no scratch copy ever sits in the deal folder for
     # OneDrive to sync, and the one write goes through fill_ca_forms.write_pdf(),
     # which is what keeps a Windows file lock from killing the run (0.16.10).
-    import fitz
+    fitz = _signing().fitz  # the engine imports PyMuPDF once, by its current name
     doc = fitz.open(stream=fill_acroform(blank_pdf, field_values), filetype="pdf")
     try:
         add_annotations(doc, profile)

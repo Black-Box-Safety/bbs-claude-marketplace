@@ -16,10 +16,14 @@ Requires: pymupdf
 import os
 import sys
 
-try:
-    import fitz
+try:  # PyMuPDF by its own name; `fitz` is the deprecated alias, for old installs only
+    import pymupdf as fitz
 except ImportError:
-    sys.exit("pymupdf required: python -m pip install pymupdf (Mac: python3 -m pip install --user pymupdf, or use a venv)")
+    try:
+        import fitz
+    except ImportError:
+        from fill_ca_forms import PYMUPDF_INSTALL  # the verified window, kept in one place
+        sys.exit(f"pymupdf required: {PYMUPDF_INSTALL}")
 
 
 def main():

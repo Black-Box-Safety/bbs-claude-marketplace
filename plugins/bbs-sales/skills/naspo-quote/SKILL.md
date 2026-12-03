@@ -216,7 +216,7 @@ These forms clip overflowing text silently and radio groups can render with two
 options filled. Render every page and actually look at it:
 
 ```bash
-python -c "import fitz, os, tempfile; [p.get_pixmap(dpi=110).save(os.path.join(tempfile.gettempdir(), f'v{i}.png')) for i,p in enumerate(fitz.open('filled.pdf'))]"
+python -c "import pymupdf, os, tempfile; [p.get_pixmap(dpi=110).save(os.path.join(tempfile.gettempdir(), f'v{i}.png')) for i,p in enumerate(pymupdf.open('filled.pdf'))]"
 ```
 
 Check: no clipped values, one radio selected per group, signatures on the line
