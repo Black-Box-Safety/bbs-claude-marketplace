@@ -288,6 +288,8 @@ if (Get-Command npm -ErrorAction SilentlyContinue) {
 # needs to sign the rep in to Business Central and keep the token encrypted with DPAPI. They install into the winget Python above. The
 # Microsoft Store alias under \WindowsApps\ answers to `python` without being one (it exits
 # non-zero without throwing), so it is skipped - install-desktop-launchers.ps1 does the same.
+# Only a real python.exe is taken: a .bat/.cmd shim (pyenv-win's python.bat) runs through
+# cmd.exe, which reads the < and > in the PyMuPDF spec below as redirections.
 # PyMuPDF is held to the window the California form fill is verified on (PYMUPDF_SPEC in
 # plugins/bbs-sales/skills/naspo-quote/scripts/fill_ca_forms.py says why): from 2.0 it writes a
 # PD 843 and STD 204 that look filled and are wrong. The check below reads the version too, so a
@@ -298,7 +300,7 @@ $pymupdfCeiling = '2'
 $pyPackages = @('pypdf', "pymupdf>=$pymupdfFloor,<$pymupdfCeiling", 'openpyxl', 'msal', 'msal-extensions')
 $pyHaveCheck = 'import sys, pypdf, pymupdf, openpyxl, msal, msal_extensions; v = lambda s: tuple(int(x) for x in s.split(''.'')[:3]); sys.exit(not (v(sys.argv[1]) <= v(pymupdf.VersionBind) < v(sys.argv[2])))'
 $realPython = Get-Command python -CommandType Application -All -ErrorAction SilentlyContinue |
-  Where-Object { $_.Source -notlike '*\WindowsApps\*' } |
+  Where-Object { $_.Source -notlike '*\WindowsApps\*' -and $_.Extension -eq '.exe' } |
   Select-Object -First 1
 if ($realPython) {
   & $realPython.Source -c $pyHaveCheck $pymupdfFloor $pymupdfCeiling > $null 2>&1

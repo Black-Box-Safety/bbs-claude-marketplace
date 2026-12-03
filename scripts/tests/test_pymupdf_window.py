@@ -41,6 +41,21 @@ def _read(path):
         return fh.read()
 
 
+def _logical_lines(text):
+    """(first line number, line) with shell `\\` continuations joined, so a pip install
+    split over several lines (as .cursor/install.sh writes one) is read as one command."""
+    start, parts = None, []
+    for n, line in enumerate(text.splitlines(), 1):
+        start = start or n
+        if line.rstrip().endswith("\\"):
+            parts.append(line.rstrip()[:-1])
+            continue
+        yield start, " ".join(parts + [line])
+        start, parts = None, []
+    if parts:
+        yield start, " ".join(parts)
+
+
 def _inside(version):
     return fcf._version(FLOOR) <= fcf._version(version) < fcf._version(CEILING)
 
@@ -103,7 +118,7 @@ class PyMuPDFWindow(unittest.TestCase):
                 if not name.endswith(TEXT) or os.path.join(root, name) == __file__:
                     continue
                 path = os.path.join(root, name)
-                for n, line in enumerate(_read(path).splitlines(), 1):
+                for n, line in _logical_lines(_read(path)):
                     if (re.search(r"(?i)\bpip3?(\.exe)?\s+install\b", line)
                             and re.search(r"(?i)pymupdf", line)
                             and not re.search(r"(?i)pymupdf==", line)

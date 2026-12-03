@@ -915,9 +915,9 @@ def test_pymupdf_window_admits_floor_to_below_ceiling_only():
     for ok in (floor, "1.26.6", "1.28.2", "1.99.0"):
         assert fill_ca_forms.pymupdf_problem(_Version(ok)) is None, ok
     for version, why in (("2.0", "PD 843"), ("2.2", "STD 204"), ("2.10.1", "PD 843"),
-                         ("1.26.4", "verified on"), ("1.24.14", "verified on"),
+                         ("1.26.4", "verified only on"), ("1.24.14", "verified only on"),
                          ("", "version unknown"), (None, "version unknown"),
-                         ("dev", "verified on")):
+                         ("dev", "verified only on")):
         msg = fill_ca_forms.pymupdf_problem(_Version(version))
         assert msg and why in msg and fill_ca_forms.PYMUPDF_SPEC in msg, (version, msg)
         assert msg.endswith("Nothing written."), msg

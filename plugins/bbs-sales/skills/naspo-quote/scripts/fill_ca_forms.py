@@ -162,7 +162,8 @@ except ImportError:
 # other rep machine gets 1.28.2. From 2.0, Widget.update() no longer writes /V on a radio
 # that is its own field (PD 843's broker/agent declaration is left with no value) or /DA on
 # a widget under a parent field (STD 204's payee name and address keep the blank's font
-# size), so a 2.x packet looks filled and is wrong. test_fill_ca_forms.py reproduces both.
+# size), so a 2.x packet looks filled and is wrong. ca-form-filler's test_packet_c.py
+# reproduces both; run it on a new PyMuPDF before lifting the ceiling.
 # The rep bootstraps install this window and CI tests both ends of it; every copy of it is
 # held to these two values by scripts/tests/test_pymupdf_window.py in the marketplace repo.
 PYMUPDF_FLOOR = "1.26.5"
@@ -190,7 +191,7 @@ def pymupdf_problem(module):
                "ignores the font size on STD 204's payee name and address, so the packet "
                "would look filled and be wrong")
     else:
-        why = f"these forms are verified on PyMuPDF {PYMUPDF_FLOOR} up to (not including) 2.0"
+        why = f"these forms are verified only on {PYMUPDF_SPEC}"
     return (f"PyMuPDF {found or '(version unknown)'} is installed: {why}. Install the "
             f"verified version, then run again: {PYMUPDF_INSTALL}. Nothing written.")
 
