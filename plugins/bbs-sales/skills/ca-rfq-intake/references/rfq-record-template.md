@@ -15,7 +15,7 @@ Stages, line stages and strategies are the enums in `rfq-record-v2.md`; the hook
 
 **Due:** <date time TZ>          **Submit via:** <email address | portal | their sheet>
 **Solicitation #:** <number, or "none issued — reference BBS quote">
-**Vehicle:** <NASPO MRO LPA 7-25-51-02.03 | DGS BPO | competitive | [FLAG: vehicle not named — ask the rep]>
+**Vehicle:** <[FLAG: proposed <vehicle> from <where>: "<quote>" — rep to confirm] until the rep answers at /ca-rfq Gate 1; then NASPO MRO LPA 7-25-51-02.03 | DGS BPO | competitive, with the quote and "per <rep>" | [FLAG: vehicle not named — ask the rep]>
 **Pricing rule:** <what the request says about price, if anything; the method is set per line in ## Pricing>
 **Rep:** <Kim Quezon | Aanya Samarasinghe>
 **CRM RFQ:** <RFQ-00xxxx | [not in CRM]>

@@ -189,30 +189,28 @@ class TestValidationAndStages(unittest.TestCase):
             ("NASPO ValuePoint 07-25-51-02.3 (CA State Agency) \u2014 agency default; the workbook's "
              "Contract Price column corroborates a contract buy, not a competitive bid", "naspo"),
             ("Fair & Reasonable", "competitive"),
+            # Third review: negations and doubt a rep actually writes.
+            ("Isn't NASPO", "unknown"), ("Isn\u2019t NASPO", "unknown"), ("Wasn't NASPO", "unknown"),
+            ("Formerly NASPO", "unknown"), ("NASPO expired", "unknown"), ("NASPO cancelled", "unknown"),
+            ("NASPO declined by buyer", "unknown"), ("NASPO lapsed", "unknown"),
+            ("NASPO (assumed)", "unknown"), ("Presumably NASPO", "unknown"), ("Appears NASPO", "unknown"),
+            ("informal", "unknown"), ("Informal competitive", "competitive"),
+            ("RFQ itself is NASPO; quoted as competitive", "competitive"),
         ]
         for v, want in cases:
             self.assertEqual(rfq_record.vehicle_kind_of(v), want, v)
 
-    def test_migrate_sets_the_method_per_line_not_per_vehicle(self):
-        # The method is per line (Parker, 2026-11-30). Migration pre-fills only the ruled case, a
-        # Grainger line on a NASPO request at cost. A Grainger line on a competitive, BPO or
-        # unnamed vehicle is left blank for the pricing step, and a sourcing line always is.
+    def test_migrate_never_fills_a_method(self):
+        # The method is per line and set by the pricing step (Parker, 2026-11-30). A v1 Vehicle
+        # line is free text, so migration leaves every Strategy cell blank, whatever it says.
         import re
         src = read_fixture("v1_extra_columns.md")
-        cases = {
-            "NASPO ValuePoint MRO LPA 7-25-51-02.03": "NASPO at cost",
-            "competitive": "",
-            "DGS BPO 1-24-56-78": "",
-            "Non NASPO; informal": "",
-            "NASPO not applicable": "",
-            "TBD (NASPO or competitive)": "",
-            "Likely NASPO": "",
-            "[FLAG: not named]": "",
-        }
-        for veh, grainger in cases.items():
+        for veh in ["NASPO ValuePoint MRO LPA 7-25-51-02.03", "competitive", "DGS BPO 1-24-56-78",
+                    "Non NASPO; informal", "NASPO not applicable", "Isn\u2019t NASPO",
+                    "NASPO (assumed)", "Likely NASPO", "[FLAG: not named]"]:
             rec, notes = rfq_record.migrate_v1(re.sub(r"\*\*Vehicle:\*\*.*", "**Vehicle:** " + veh, src, count=1))
             got = [(r.vendor, r.strategy) for r in rec.pricing]
-            self.assertEqual(got, [("Grainger", grainger), ("[sourcing]", "")], veh)
+            self.assertEqual(got, [("Grainger", ""), ("[sourcing]", "")], veh)
 
     def test_unknown_vehicle_keeps_every_stage(self):
         rec = rfq_record.parse(read_fixture("v2_naspo_full.md"))
@@ -372,7 +370,7 @@ class TestMigrate(unittest.TestCase):
         self.assertEqual(rec.header["Stage"], "packet built")
         self.assertEqual(rfq_record.validate(rec), [])
         self.assertEqual(len(rec.pricing), 2)
-        self.assertEqual(rec.pricing[0].strategy, "NASPO at cost")
+        self.assertEqual(rec.pricing[0].strategy, "")  # migration never fills a method
         self.assertEqual(len(rec.lines), 2)
 
     def test_migrate_keeps_improvised_rows(self):
@@ -509,7 +507,7 @@ class TestMigrateAliases(unittest.TestCase):
         self.assertIn("| 1 | 6EEE6 | 1 | $10.00 | $10.00 | NASPO | 5% |", out)
         self.assertIn("## Pricing sources on file", out)  # prose-only stays as written
         self.assertEqual(len(rec.pricing), 2)
-        self.assertEqual(rec.pricing[0].strategy, "NASPO at cost")
+        self.assertEqual(rec.pricing[0].strategy, "")  # migration never fills a method
 
     def test_exact_pricing_heading_with_prose_or_other_table_is_parked(self):
         src = read_fixture("v1_extra_columns.md").replace(

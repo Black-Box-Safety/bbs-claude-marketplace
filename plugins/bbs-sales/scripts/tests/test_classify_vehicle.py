@@ -26,7 +26,8 @@ class TestClassifyVehicle(unittest.TestCase):
             ("Requesting a quote, please return within 1 business day. NASPO Contract #7-25-51-02.03", "naspo"),
             ("This email is on behalf of the CA Military Department, offering an opportunity to provide an "
              "LPA statewide contract #7-25-51-02 for Faucets.", "naspo"),
-            ("Hello can I get a price for these items please. It will be an LPA purchase. Thank you.", "naspo"),
+            # "an LPA" names no contract on its own (the state has many); the rep confirms it.
+            ("Hello can I get a price for these items please. It will be an LPA purchase. Thank you.", "unknown"),
             ("Procurement Method: Non IT Goods – Fair and Reasonable Due Date: COB, Thursday", "competitive"),
             ("Subject: Competitive bid request", "competitive"),
             ("Solicitation Method SB/DVBE Option", "competitive"),
@@ -53,6 +54,21 @@ class TestClassifyVehicle(unittest.TestCase):
         r = cv.classify("NASPO: 07-25-51-02.03")
         self.assertEqual(r["vehicle"], "naspo")
         self.assertTrue(all(e["quote"] for e in r["evidence"]))
+
+    def test_vendor_profile_missing_is_one_plain_line(self):
+        import shutil, tempfile
+        d = tempfile.mkdtemp()
+        try:
+            dst = os.path.join(d, "a", "b", "scripts")
+            os.makedirs(dst)
+            shutil.copy(SCRIPT, dst)
+            r = subprocess.run([sys.executable, os.path.join(dst, "classify_vehicle.py"), "-"], input="x",
+                               capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("cannot read BBS's vendor profile", r.stderr)
+            self.assertNotIn("Traceback", r.stderr)
+        finally:
+            shutil.rmtree(d)
 
     def test_cli_reads_stdin(self):
         out = subprocess.run([sys.executable, SCRIPT, "-"], input="Informal Competitive", capture_output=True,

@@ -183,9 +183,13 @@ or packet it sent.
 python "${CLAUDE_PLUGIN_ROOT}/skills/ca-rfq-intake/scripts/classify_vehicle.py" request-email.txt rfq-text.txt
 ```
 
-It answers `naspo`, `bpo`, `competitive` or `unknown`, with the words it matched. Write the
-answer and that quote on the Vehicle line, for example `NASPO MRO LPA 7-25-51-02.03 (named in
-the RFQ: "NASPO Contract #7-25-51-02.03")`.
+It answers `naspo`, `bpo`, `competitive` or `unknown`, with the words it matched. **Its answer
+is a proposal, never the vehicle.** Write it as a flag the rep clears at /ca-rfq Gate 1, with
+the quote, for example `[FLAG: proposed NASPO MRO LPA 7-25-51-02.03 from the RFQ: "NASPO
+Contract #7-25-51-02.03" — rep to confirm]`. A flagged Vehicle line reads as unknown to every
+later step, so nothing is priced or routed on it until the rep says yes; the rep's yes rewrites
+it to `NASPO MRO LPA 7-25-51-02.03 (named in the RFQ: "NASPO Contract #7-25-51-02.03"; per
+<rep>)`. No word list knows every way a buyer says "not this one", so the rep holds the zero.
 
 The vehicle is the request's: it decides the forms, whether the DVBE incentive applies, and
 that a DGS BPO goes to Brenda. **It does not set one pricing method for every line.** Each
@@ -194,9 +198,9 @@ Grainger lines priced from Grainger, beside lines that are a bid (Parker, 2026-1
 
 `unknown` is written `[FLAG: vehicle not named — <its reason>]` and asked of the rep at
 /ca-rfq Gate 1. Do not fill it from the buyer's history or from an all-Grainger list: tested
-on 26 past deals against the Business Central CONTRACT code (2026-11-30), the classifier read
-a vehicle in 7 requests, misread none, and answered unknown on the other 19, where the rep
-decided. That was a one-time check on the live desk folders; the deals are not packaged here,
+on 26 past deals against the Business Central CONTRACT code (2026-12-03), the classifier
+proposed a vehicle in 5 requests, misread none of those 26, and answered unknown on the
+other 21. That was a one-time check on the live desk folders; the deals are not packaged here,
 and the cases it turned up are in the script's own `--self-test`. History is worth showing the rep with
 the question; it is not the answer. When the rep quotes under a different vehicle from the one
 the request names (a competitive request quoted on the NASPO LPA), the line records both and

@@ -370,11 +370,14 @@ class StageNotApplicableError(Exception):
 _VK_WORDS = [
     ("naspo", r"\bnaspo\b|\bprovision\s+connect\b"),
     ("bpo", r"\bbpo\b|\bblanket\s+(?:purchase\s+order|p\.?o\.?)(?!\w)"),
-    ("competitive", r"\bcompetitive\b|\bopen[\s-]+market\b|\binformal\b|\bfair\s*(?:and|&)\s*reasonable\b"
+    ("competitive", r"\bcompetitive\b|\bopen[\s-]+market\b|\binformal\s+competitive\b|\bfair\s*(?:and|&)\s*reasonable\b"
                     r"|\b(?:sb\s*/\s*)?dvbe\s+option\b"),
 ]
-_VK_NEG = re.compile(r"\bnon\b(?![\s-]*it\b)|\b(?:not|no|n/a|without|except|instead|rather)\b|\bnot\s+applicable\b|\bdoes\s*n.t\s+apply\b")
-_VK_HEDGE = re.compile(r"\?|\b(?:likely|possibly|probably|maybe|tbd|pending|unknown|unsure|unconfirmed|confirm)\b")
+_VK_NEG = re.compile(r"\bnon\b(?![\s-]*it\b)|\w+n't\b|\b(?:not|no|n/a|never|without|except|instead|rather"
+                     r"|formerly|former|expired?|cancell?ed|declined|lapsed|terminated|ineligible|excluded"
+                     r"|discontinued|replaced|inapplicable)\b")
+_VK_HEDGE = re.compile(r"\?|\b(?:likely|possibly|probably|maybe|perhaps|tbd|pending|unknown|unsure|unconfirmed"
+                       r"|confirm\w*|assum\w*|presum\w*|appears?|seems?|guess\w*|if|whether)\b")
 
 
 def vehicle_kind_of(v):
@@ -384,22 +387,24 @@ def vehicle_kind_of(v):
     unknown vehicle is asked of the rep (/ca-rfq Gate 1), never defaulted.
     - Blank, or a bracketed placeholder ("[FLAG: ...] Likely NASPO", "[not recorded]"): unknown.
       A bracketed note later in the line is commentary and is not read.
-    - A hedge anywhere ("Likely", "TBD", "?", "pending", "confirm"): unknown.
+    - A hedge anywhere, brackets included ("Likely", "TBD", "?", "pending", "confirm",
+      "assumed", "appears", "if"): unknown.
     - The first phrase decides, up to the first comma, semicolon, parenthesis, dash or full
       stop; what follows is the rep's reasoning ("competitive, not NASPO" is competitive;
       "NASPO ... (agency default; ... not a competitive bid)" is NASPO).
-      "quoted as <vehicle> ...; RFQ itself is <other>" is the rep's recorded override: the
-      words after "quoted as" decide.
+      "quoted as <vehicle>" is the rep's recorded override wherever it sits in the line
+      ("RFQ itself is NASPO; quoted as competitive" is competitive): the words after it decide.
     - In that phrase, a negated vehicle ("Non NASPO", "Not a NASPO order", "NASPO not
-      applicable") or two vehicles ("BPO or NASPO", "Fair and Reasonable via NASPO LPA"): unknown.
+      applicable", "Isn't NASPO", "Formerly NASPO", "NASPO expired") or two vehicles ("BPO or NASPO", "Fair and Reasonable via NASPO LPA"): unknown.
     """
-    v = (v or "").strip()
+    v = (v or "").strip().replace("\u2019", "'").replace("\u2018", "'")
     if not v or v.startswith("["):
         return "unknown"
-    low = re.sub(r"\[[^\]]*\]", " ", v.lower())
-    if _VK_HEDGE.search(low):
+    if _VK_HEDGE.search(v.lower()):             # before the bracket strip: "NASPO (assumed)"
         return "unknown"
-    low = re.sub(r"^\s*quoted\s+as\s+", "", low)
+    low = re.sub(r"\[[^\]]*\]", " ", v.lower())
+    quoted = re.split(r"\bquoted\s+as\s+", low)
+    low = quoted[-1]                             # the rep's recorded override wins wherever it sits
     head = re.split(r"\s[\u2014\u2013-]+\s|[;,(\u2014]|\.(?=\s|$)", low, maxsplit=1)[0]
     if _VK_NEG.search(head):
         return "unknown"
@@ -1014,20 +1019,12 @@ def migrate_v1(text, rep=None):
         nxt = _find(L, lambda l: l.startswith("## "), ls2 + 1)
         nxt = len(L) if nxt is None else nxt
         P = ["## Pricing", "", PRICING_HEADER, "|---|---|---|---|---|---|---|---|---|"]
-        veh = ""
-        for l in L[:first]:
-            m = re.search(r"\*\*Vehicle:\*\*[ \t]*(.*?)\s*(?:\*\*|$)", l)
-            if m:
-                veh = m.group(1)
-        naspo = vehicle_kind_of(veh) == "naspo"
         for n, lane in lines:
             ven = "Grainger" if lane == "grainger" else "[sourcing]" if lane == "sourcing" else ""
-            # The method is set per line (Parker, 2026-11-30). Migration pre-fills only the one
-            # case that is ruled: a Grainger line on a NASPO request is at cost. Every other line,
-            # including a Grainger line on a competitive or DGS BPO request, is left blank for the
-            # pricing step to set; migration never guesses a method.
-            at_cost = naspo and lane == "grainger"
-            P.append("| %d | %s |  |  |  | %s |  | open |  |" % (n, ven, "NASPO at cost" if at_cost else ""))
+            # The method is set per line by the pricing step (Parker, 2026-11-30). Migration never
+            # fills one: a v1 Vehicle line is free text, and a misread one would put "NASPO at cost"
+            # on a binding line.
+            P.append("| %d | %s |  |  |  |  |  | open |  |" % (n, ven))
         if nxt > 0 and L[nxt - 1].strip():
             P.insert(0, "")
         L[nxt:nxt] = P + [""]

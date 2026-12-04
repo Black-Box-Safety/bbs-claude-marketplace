@@ -64,11 +64,14 @@ means Gate 0 was skipped; go back to it rather than classifying the request your
   resolved with the rep **now**, not at Gate 6. A vehicle you cannot name and a buying
   account you cannot name each change the price, not just the paperwork. Unknown is still
   unknown, and it still stops here.
-- **The vehicle is the request's, or the rep's — never a default.** Intake runs
-  `ca-rfq-intake/scripts/classify_vehicle.py` and writes its answer and evidence on the Vehicle
-  line. A Vehicle line that is blank, `[not recorded]` or `[FLAG: …]` reads as unknown in the
-  run record, not as competitive. Ask the rep, show the buyer's last vehicles in Business
-  Central if that helps them answer, and record the answer with their name. The vehicle
+- **The vehicle is the request's, or the rep's — never a default, and never the classifier's
+  alone.** Intake runs `ca-rfq-intake/scripts/classify_vehicle.py` and writes its answer as a
+  proposal flag with the words it matched: `[FLAG: proposed <vehicle> from …: "<quote>" — rep to
+  confirm]`. Show the rep that answer and the quote, every run, and ask for a yes or the right
+  vehicle; one word is enough. Only the rep's answer clears the flag, written with their name
+  (`… ; per <rep>`). A Vehicle line that is blank, `[not recorded]` or `[FLAG: …]` reads as
+  unknown in the run record, not as competitive. On an unknown, show the buyer's last vehicles
+  in Business Central if that helps them answer. The vehicle
   routes the request; it does not set the price method of every line (Gate 4).
 - **An open ruling stops the run.** Rulings on binding-document facts (a signer, a form
   ID, a certification checkbox, a price rule) are listed in `bbs-foundations`
