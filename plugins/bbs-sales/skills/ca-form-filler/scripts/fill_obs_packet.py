@@ -19,6 +19,9 @@ The script:
   4. Adds 4 text annotations for the company-name lines that have no AcroForm
      field (OBS 4007(B) Business Name, Line-Item Worksheet Business Name,
      CalRecycle 74 Contractor/Company Name, STD 204 Section 1 NAME).
+  5. Stamps the delegates' signature images, all in memory, and writes the
+     packet once, at the end, through fill_ca_forms.write_pdf(). No scratch copy
+     ever sits in the deal folder, and a run that stops writes nothing.
 
 Design notes (why it's built this way):
   - The rep (contact person) and the SIGNER are separate inputs. The rep names
@@ -49,6 +52,7 @@ Design notes (why it's built this way):
     left blank (a blank form can disqualify the bid), so we always certify.
 """
 
+import io
 import json
 import sys
 import os
@@ -88,7 +92,7 @@ def load_profile():
     the other.
     """
     try:
-        with open(VENDOR_PROFILE) as f:
+        with open(VENDOR_PROFILE, encoding="utf-8") as f:
             vp = json.load(f)
     except FileNotFoundError:
         sys.exit(f"vendor profile not found at {VENDOR_PROFILE}. It ships with the "
@@ -803,8 +807,8 @@ def resolve_value(name, spec, value):
     return value, None, None
 
 
-def fill_acroform(blank_pdf, field_values, output_pdf):
-    """Fill the packet's AcroForm fields.
+def fill_acroform(blank_pdf, field_values):
+    """Fill the packet's AcroForm fields and return the filled PDF as bytes.
 
     Done in-process rather than by shelling out to the managed pdf skill:
     this skill ships to reps' machines through the marketplace plugin, where
@@ -866,25 +870,22 @@ def fill_acroform(blank_pdf, field_values, output_pdf):
         writer.update_page_form_field_values(
             writer.pages[page_no - 1], values, auto_regenerate=False)
     writer.set_need_appearances_writer(True)
-    with open(output_pdf, "wb") as f:
-        writer.write(f)
+    buf = io.BytesIO()
+    writer.write(buf)
+    return buf.getvalue()
 
 
-def add_annotations(pdf_path, profile):
-    fitz = _signing().fitz  # the engine imports PyMuPDF once, by its current name
-    doc = fitz.open(pdf_path)
+def add_annotations(doc, profile):
+    """Write the company name on the lines that have no AcroForm field."""
     for a in ANNOTATIONS:
         page = doc[a["page"]]
         page.insert_text((a["x"], a["y"]), profile[a["key"]],
                          fontname="helv", fontsize=9, color=(0, 0, 0))
-    tmp = pdf_path + ".annot.pdf"
-    doc.save(tmp)
-    doc.close()
-    os.replace(tmp, pdf_path)
 
 
-def stamp_signatures(pdf_path, plan):
-    """Draw each delegate's PNG over its signature line. Returns ⚑ lines.
+def stamp_signatures(doc, plan):
+    """Draw each delegate's PNG over its signature line, on the open packet.
+    Returns ⚑ lines.
 
     A named field that is missing, or a page that reads as a different form
     than the profile says, stops the run (no packet). OBS 1000's field is found
@@ -894,7 +895,6 @@ def stamp_signatures(pdf_path, plan):
     fcf = _signing()
     fitz = fcf.fitz  # the engine imports PyMuPDF once, by its current name
     table = fcf.load_form_table()
-    doc = fitz.open(pdf_path)
     flags, errors = [], []
     for ln in plan["lines"]:
         if ln["delegate"] is None or "image" not in ln:
@@ -930,12 +930,7 @@ def stamp_signatures(pdf_path, plan):
             page.delete_widget(w)
             fcf._stamp(page, rect, ln["image"], 2, 0)
     if errors:
-        doc.close()
         sys.exit("STOP: " + "\n".join(errors) + "\nNo packet written.")
-    tmp = pdf_path + ".sig.pdf"
-    doc.save(tmp)
-    doc.close()
-    os.replace(tmp, pdf_path)
     return flags
 
 
@@ -984,6 +979,7 @@ USAGE = ("Usage: python fill_obs_packet.py <blank_packet.pdf> <inputs.json> <out
 
 
 def main():
+    _signing().utf8_output()
     require_dependencies()
 
     if len(sys.argv) == 3 and sys.argv[1] == "--inspect":
@@ -995,25 +991,26 @@ def main():
     blank_pdf, inputs_path, output_pdf = sys.argv[1], sys.argv[2], sys.argv[3]
 
     profile = load_profile()
-    with open(inputs_path) as f:
-        inp = json.load(f)
+    inp = _signing().read_json(inputs_path)
 
     plan = signing_plan(profile, inp)
     check_images(plan, inp)
     field_values = build_field_values(profile, inp, plan)
     confirmation = signer_confirmation(profile, inp, plan)
 
-    # Fill and annotate a scratch copy, then move it into place, so a failure
-    # part-way through never leaves a half-filled packet looking finished.
-    partial = output_pdf + ".partial"
+    # Fill, annotate and sign in memory, then write once: a failure part-way
+    # through writes nothing, no scratch copy ever sits in the deal folder for
+    # OneDrive to sync, and the one write goes through fill_ca_forms.write_pdf(),
+    # which is what keeps a Windows file lock from killing the run (0.16.10).
+    fitz = _signing().fitz  # the engine imports PyMuPDF once, by its current name
+    doc = fitz.open(stream=fill_acroform(blank_pdf, field_values), filetype="pdf")
     try:
-        fill_acroform(blank_pdf, field_values, partial)
-        add_annotations(partial, profile)
-        confirmation += stamp_signatures(partial, plan)
-        os.replace(partial, output_pdf)
+        add_annotations(doc, profile)
+        confirmation += stamp_signatures(doc, plan)
+        data = doc.tobytes()
     finally:
-        if os.path.exists(partial):
-            os.remove(partial)
+        doc.close()
+    _signing().write_pdf(output_pdf, data)
 
     print(f"Filled packet written to: {output_pdf}")
     print(f"Fields written: {len(field_values)}")

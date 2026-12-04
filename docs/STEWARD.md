@@ -1422,7 +1422,7 @@ Write it up with evidence and move to the next slice. Do not idle.
      this project's working standard, not Parker's words: fixed signals with evidence, unknown
      stops and asks the rep, zero wrong calls on past deals against the BC CONTRACT code.
   3. "deals can be competitive and use grainger pricing, that is why they are indiviidually [sic]
-     lines using the methodology not the rfq." The vehicle routes the request (forms, DVBE
+     lines using the methodology not the rfq". The vehicle routes the request (forms, DVBE
      incentive, DGS BPO to Brenda); each line's price method is set per line from its lane.
 - **Deploys, `gh api` merges and connector writes ask first; read-only connector tools allowed
   on the cloud prefix — RULED 2026-12-01, NOT YET IN EFFECT.** Parker, in session, on a list of
