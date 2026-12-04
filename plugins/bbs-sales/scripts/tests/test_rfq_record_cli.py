@@ -297,6 +297,16 @@ class TestAddFlag(CliBase):
         run_cli(["add-flag", self.rfq, "Outcome: [FLAG: no sent mail; ask the rep]"])
         self.assertEqual(self.flags(), ["Outcome: [FLAG: no sent mail; ask the rep]"])
 
+    def test_an_empty_flags_section_keeps_its_spacing(self):
+        self.rfq = self.copy("v2_naspo_full.md", "c")
+        with open(self.rfq, encoding="utf-8", newline="") as f:
+            t = f.read()
+        with open(self.rfq, "w", encoding="utf-8", newline="") as f:
+            f.write(t.replace("## Flags\n\n- none\n", "## Flags\n\n"))
+        run_cli(["add-flag", self.rfq, "x"])
+        with open(self.rfq, encoding="utf-8", newline="") as f:
+            self.assertIn("## Flags\n\n- x\n\n## Status", f.read())
+
     def test_refuses_without_a_flags_section(self):
         self.rfq = self.copy("v2_naspo_full.md", "c")
         with open(self.rfq, encoding="utf-8", newline="") as f:

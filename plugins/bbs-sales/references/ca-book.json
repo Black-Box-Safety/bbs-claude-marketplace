@@ -1,0 +1,11 @@
+{
+ "schema_version": 1,
+ "about": "Which Business Central customers count as Kim and Aanya's California-state book, for the Quote Desk's 'Accounts due for a touch' list (scripts/quote_desk_refresh.py touch). Body armor and CSU/UC are out by canonical-facts.md, 'CA state book scope' (Parker, 2026-09-28). NASPO or OPEN in, and the federal VA out, are from Parker's approval of 2026-12-01. The group lists are a first reading of BC's customer group dimension (shortcutDimension2Code) and are PROPOSED until Parker confirms them on the first manual run; a group in neither list is never guessed: its customers are listed under 'needs a book call'.",
+ "salespeople": {"KQUEZON": "Kim Quezon", "AANYA": "Aanya Samarasinghe"},
+ "contract_in": ["NASPO", "OPEN"],
+ "contract_out": ["BA-CA", "BODYARMOR", "BA-SRCWL", "OMNIA", "GSA", "UCOP"],
+ "group_in": ["DCR", "CHP", "DSH", "CMD", "CALFIRE", "DFW", "DGS", "DOT", "OES"],
+ "group_out": ["VA", "DOD", "DOE", "MUNC", "UNAFLTD", "CSU", "UC"],
+ "customers_in": {},
+ "customers_out": {}
+}
