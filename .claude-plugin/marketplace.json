@@ -186,29 +186,6 @@
       "category": "commons"
     },
     {
-      "name": "taste-skill",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/Leonxlnx/taste-skill.git",
-        "ref": "v2.1.5",
-        "sha": "12af471f627f866411b4bd785b19646d3672784c"
-      },
-      "strict": false,
-      "description": "Commons, maintainer-tier (not a rep default): art direction for websites, product pages, dashboards and app screens, with a real-browser inspector. One skill, design-taste-frontend; no hooks, commands or agents. Its scripts query public open-image collections (no API key) and drive a local Chrome or Edge. Developer- and designer-aimed, and it overlaps impeccable and frontend-design, so it is not for the rep fleet. The bbs-shopify Field Manual wins any conflict; no decorative imagery on operational pages. The maintainer keyword makes the setup scripts skip it; Parker installs it by hand. Pin, release model, cadence and provenance: docs/COMMONS.md.",
-      "version": "2.1.5",
-      "author": {
-        "name": "Leonxlnx"
-      },
-      "keywords": [
-        "commons",
-        "design",
-        "external",
-        "frontend",
-        "maintainer"
-      ],
-      "category": "commons"
-    },
-    {
       "name": "dashboard-design",
       "source": {
         "source": "url",
@@ -216,7 +193,7 @@
         "ref": "v2.3.1",
         "sha": "2bbb2b55fbee7e26cff74595b575af41e005b9f8"
       },
-      "description": "Commons, maintainer-tier (not a rep default): design rules for analytics and KPI dashboards: KPI cards, comparison periods, ranked breakdowns, heatmaps, empty states, phone layouts and a screenshot QA pass. One skill, dashboard-design; no hooks, commands or agents. Designer-aimed, and it overlaps taste-skill, impeccable and frontend-design, so it is not for the rep fleet. Its SKILL.md appends an author sponsor sign-off with referral links after finished work; asking drops it for that conversation only. The bbs-shopify Field Manual wins any conflict. The maintainer keyword makes the setup scripts skip it; Parker installs it by hand. Pin, release model, cadence and provenance: docs/COMMONS.md.",
+      "description": "Commons, maintainer-tier (not a rep default): design rules for analytics and KPI dashboards: KPI cards, comparison periods, ranked breakdowns, heatmaps, empty states, phone layouts and a screenshot QA pass. One skill, dashboard-design; no hooks, commands or agents. Designer-aimed, and it overlaps impeccable and frontend-design, so it is not for the rep fleet. Its SKILL.md appends an author sponsor sign-off with referral links after finished work; asking drops it for that conversation only. The bbs-shopify Field Manual wins any conflict. The maintainer keyword makes the setup scripts skip it; Parker installs it by hand. Pin, release model, cadence and provenance: docs/COMMONS.md.",
       "version": "2.3.1",
       "author": {
         "name": "Otabek Abdiraimov"

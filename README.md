@@ -114,7 +114,6 @@ These ship with the eight BBS plugins, except where a row says maintainer-tier. 
 | `superpowers-chrome` | The rep's real Chrome, for product research. |
 | `document-skills` | Anthropic's Word, PDF, and Excel skills. |
 | `caveman` | Terse mode. Off until someone asks. Managed settings keep it off; a person turns it on for a session. |
-| `taste-skill` | Maintainer-tier, not a rep default: art direction for web pages and app screens. The setup scripts skip it; Parker installs it by hand. See [`docs/COMMONS.md`](docs/COMMONS.md). |
 | `dashboard-design` | Maintainer-tier, not a rep default: design rules for analytics and KPI dashboards. The setup scripts skip it; Parker installs it by hand. See [`docs/COMMONS.md`](docs/COMMONS.md). |
 
 Commons detail: [`docs/COMMONS.md`](docs/COMMONS.md).
