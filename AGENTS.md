@@ -124,12 +124,14 @@ Which is why `requires:` is mandatory rather than inferred — see the working r
 
 - **Branch, PR, review, Parker approves each merge.** Never commit to `main`. A PR is merged
   only after review by an agent that did not write it, with CI green and no conflict. An agent
-  may then merge it, but **every merge waits for Parker's own Allow** on that merge: managed
-  settings put the GitHub merge tools and `gh pr merge` in `ask`, and keep auto-merge and
-  `--admin` denied (ruled 2026-11-13, superseding R1 of 2026-11-10; `docs/STEWARD.md`,
-  "A merge waits for Parker's Allow"). Every agent posts as Parker's GitHub account, so the
-  Allow click is the only proof he approved; never ask for it on a PR that is not cleared.
-  No agent takes a PR out of draft on its own.
+  may then merge it when Parker asks, **with no prompt**: managed settings allow commits,
+  pushes, PR creation and merges, still ask before a push straight to `main`, and keep
+  force-push, auto-merge and `--admin` denied (ruled 2026-12-04, superseding the 2026-11-13
+  Allow-click rule; `docs/STEWARD.md`, "Pushes and merges run without a prompt"). Every agent
+  posts as Parker's GitHub account, so nothing on GitHub shows who approved a merge: the
+  clearance, the green check and the no-conflict check are the agent's to confirm before it
+  merges, and branch protection on `main` is the hard stop. No agent takes a PR out of draft
+  on its own.
 - **Pin, never vendor**, anything from Anthropic or a third party — a vendored copy stops
   receiving upstream fixes.
 - **Portable paths only.** `${CLAUDE_PLUGIN_ROOT}` and `$SKILL_DIR`. Never `/mnt/skills/`,

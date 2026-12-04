@@ -123,7 +123,9 @@ console's connector tool controls (per-tool "Tool permission restrictions"):
   Outlook send-draft, the SignNow and QuickBooks send-class tools, every QuickBooks
   `qbo_payroll_*` tool (admins included, ruled 2026-10-02 and kept by R9, 2026-11-10), and
   the GitHub `enable_pr_auto_merge` tool (R1, 2026-11-10). The GitHub `merge_pull_request`
-  tool moves from blocked to **`ask`** (Parker, 2026-11-13, superseding R1). The
+  tool, where the console still lists it, is set to **allowed** (Parker, 2026-12-04,
+  superseding the 2026-11-13 `ask`; a console `ask` or `blocked` outranks the settings
+  file). The
   console takes tool names, not globs: set each named tool, and when a connector adds a
   payroll tool, set it too);
 - set to **`ask`** every Microsoft 365 tool that `permissions.ask` names (the Outlook and

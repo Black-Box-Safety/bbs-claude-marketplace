@@ -10,17 +10,17 @@ The operating manual for `.claude/agents/steward.md`. Read `AGENTS.md` first.
 scope → brief → dispatch worker → worker opens PR
       → steward reviews with a fresh reviewer
       → findings back to the SAME worker → worker tends
-      → Rex clears → steward brings cleared PRs to Parker → merged on Parker's Allow
+      → Rex clears → steward brings cleared PRs to Parker → merged when Parker says
 ```
 
 Four properties make it worth running:
 
 - **A session ends at a PR, not a merge.** The agent that wrote the change never approves
   it.
-- **The reviewer did not write the code, and Parker approves every merge.** An agent may
-  merge a PR that Rex cleared, with CI green and no conflict, and the merge waits for
-  Parker's own Allow click; auto-merge stays denied (ruled 2026-11-13, "A merge waits for
-  Parker's Allow", superseding R1).
+- **The reviewer did not write the code, and Parker decides what merges.** An agent may
+  merge a PR that Rex cleared, with CI green and no conflict, when Parker asks; the merge
+  runs with no prompt and auto-merge stays denied (ruled 2026-12-04, "Pushes and merges run
+  without a prompt", superseding the 2026-11-13 Allow-click rule and R1).
 - **Findings return to the original worker**, which still holds the context. A fresh
   session re-deriving the change is slower and gets it less right.
 - **The steward is woken by the PR**, not by polling. Subscribe to PR activity when the
@@ -229,6 +229,24 @@ Write it up with evidence and move to the next slice. Do not idle.
 
 ### Already open for Parker
 
+- **Pushes and merges run without a prompt — RULED 2026-12-04, superseding "A merge waits
+  for Parker's Allow" (2026-11-13).** Parker, in the California RFQ Response project, asked
+  that cloud threads stop prompting on routine git and GitHub work: "can we switch these to
+  bypass or auto", "how do i enable bypass", "and allow merges", then "yes add those rules".
+  Bypass is not offered in cloud sessions and an explicit `ask` prompts even in bypass, and a
+  repo's own allow cannot outrank a managed `ask`, so the change is in managed settings:
+  `git add`, `git commit`, `git push`, `gh pr create`, `gh pr merge`, the `gh api` REST and
+  GraphQL merge shapes and the three named GitHub MCP merge tools move to `allow`; a push
+  straight to `main` gains an `ask`; force-push, hard reset, auto-merge, `--admin` and the
+  draft flip are unchanged. The agent still confirms Rex's clearance, green CI and no
+  conflict before it merges, and merges when Parker asks. What it gives up: the Allow click
+  was the only proof of Parker's approval on a merge made as his account, and an unattended
+  session can now merge; branch protection on `main` (admin bypass off) is the hard stop.
+  Detail: `plugins/bbs-foundations/docs/MANAGED-SETTINGS.md`, "Pushes and merges run without
+  a prompt". **Open action for Parker:** re-paste the managed settings from
+  `bbs-managed-settings.json` in the admin console; nothing changes until then. Confirm
+  branch protection on `main` has admin bypass off.
+
 - **Company memory loosened — RULED 2026-11-18.** Parker edited the managed `claudeMd` in the
   admin console and, asked whether to restore two rules it dropped, said: "I want them out, i
   want their to be more flexibility and i odnt care about the claim that mcuh. Reps know it and
@@ -247,7 +265,8 @@ Write it up with evidence and move to the next slice. Do not idle.
   because #102 widened its systems-of-record and customer-folder lines to the Sentinel desk after
   the 2026-11-18 paste.
 
-- **A merge waits for Parker's Allow — RULED 2026-11-13, superseding R1 (2026-11-10).**
+- ~~**A merge waits for Parker's Allow — RULED 2026-11-13, superseding R1 (2026-11-10).**~~
+  *Superseded 2026-12-04 by "Pushes and merges run without a prompt" above.*
   Parker, in the session that built the sync slices: "you are permitted to do the merges and
   deletes of branches", then "I want to change the settings for myself across the entire
   ecosystem"; asked what a merge should require, he chose "Ask each time", and for scope
@@ -1445,4 +1464,4 @@ Write it up with evidence and move to the next slice. Do not idle.
     sets the same connector tools to ask there.
 ---
 
-Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-12-01.
+Owner: Parker Marshall. Last verified 2026-10-02; rulings register updated 2026-12-04.
