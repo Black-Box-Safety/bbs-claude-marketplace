@@ -50,12 +50,10 @@ first, and do not ask the rep which order they want. The ruling is listed in
 that will actually buy.** Gate 3 routes on the first, Gate 4 on both, and the price itself
 depends on the second. Nothing downstream re-derives them.
 
-Where they come from depends on Gate 0. If intake has run, read what it wrote and do not
-re-derive it: `ca-rfq-intake` wrote the run record and says which fields decide the rest of
-the run and how a vehicle is classified. If intake has **not** run — Gate 0 (c),
-price-first — the same two facts come out of the same documents by the same rules; classify
-them `ca-rfq-intake`'s way, carry them through this run, and let intake write them down when
-it runs at Gate 8. A price-first run is not an unrouted run.
+Both come from the run record. Every branch of Gate 0 ends with the request filed, so by
+now `ca-rfq-intake` has written `RFQ.md`: read what it wrote and do not re-derive it. It says
+which fields decide the rest of the run and how a vehicle is classified. No run record here
+means Gate 0 was skipped; go back to it rather than classifying the request yourself.
 
 `naspo-quote` says what else the buyer folder holds and in what order to read it.
 `ca-form-filler` owns identifying which forms the agency actually sent.
@@ -64,9 +62,8 @@ it runs at Gate 8. A price-first run is not an unrouted run.
 
 - A decisive field you cannot name — or one the run record carries as `[FLAG: …]` — is
   resolved with the rep **now**, not at Gate 6. A vehicle you cannot name and a buying
-  account you cannot name each change the price, not just the paperwork. With no run record
-  to read a flag out of, this gate is not satisfied by default: unknown is still unknown,
-  and it still stops here.
+  account you cannot name each change the price, not just the paperwork. Unknown is still
+  unknown, and it still stops here.
 - **An open ruling stops the run.** Rulings on binding-document facts (a signer, a form
   ID, a certification checkbox, a price rule) are listed in `bbs-foundations`
   `references/canonical-facts.md`, "Rulings on binding documents", in a *Ruled* table and
@@ -111,10 +108,12 @@ workbook, used here the same way (Parker, in session, 2026-11-24).
 
 ## Gate 3 — Eligibility, when the vehicle requires it
 
-Run `dgs-bpo-item-check` when Gate 1 named the DGS BPO. **Skip it** on any other vehicle.
-Gate 1 names a vehicle on every branch, price-first included; arriving here without one is
-Gate 1 unsatisfied, not permission to skip. An off-list part quoted onto a BPO bid is the
-failure this gate exists to prevent.
+When Gate 1 named the DGS BPO, hand the request to **Brenda** (`bbs-sales:brenda`). She owns
+DGS blanket purchase orders: she runs `dgs-bpo-item-check` for whether each part is on the DGS
+BPO master list, and checks the facility's own BPO for its price list, remaining balance and
+expiry. **Skip this gate** on any other vehicle. Gate 1 names a vehicle on every run;
+arriving here without one is Gate 1 unsatisfied, not permission to skip. An off-list part
+quoted onto a BPO bid is the failure this gate exists to prevent.
 
 **Gate.** An off-list item stops that line and goes to the rep. Substituting a different
 part is a rep decision, never this command's.
@@ -124,8 +123,14 @@ part is a rep decision, never this command's.
 Route on the vehicle and the account Gate 1 established, not on what the request looked
 like.
 
-**On a CA state / NASPO-routed response, `naspo-quote` owns the whole back half — enter it
-here, once.** It prices, builds the quote, fills and signs the packet, renders and delivers.
+**On a NASPO-routed response, `naspo-quote` owns the whole back half for the Grainger lines —
+enter it here, once.** A line whose lane is sourcing (Grainger does not carry it) is not
+`naspo-quote`'s, which prices only from the Grainger connector: send it to `bbs-sourcing`
+first, on this vehicle too, and flag it on the run record. A sourced line is never priced as
+NASPO at cost, and it cannot share the NASPO quote: `bc-quote-entry` refuses any line above cost
+on a `contract: NASPO` spec. It goes on its own quote outside NASPO, and whether to offer it at
+all is the rep's call. `naspo-quote` prices, builds the quote, fills and signs the packet,
+renders and delivers.
 Gates 5 through 8 still bind, but on the state path they are conditions checked against that
 one run, not four further invocations. It is not decomposable: handing it the run again at a
 later gate re-runs its earlier sections and produces two prices and two quote numbers for
@@ -133,8 +138,9 @@ one RFQ.
 
 Otherwise:
 
-| Gate 1 established | Skill |
+| Gate 1 established | Owner |
 |---|---|
+| DGS BPO | **Brenda**, under her price rule (`agents/brenda.md`) |
 | Grainger-sourceable lines | `grainger-pricing` |
 | Competitive, or lines Grainger does not carry | `bbs-sourcing` (it dispatches `supplier-scout` for items BBS has never sourced) |
 | One vendor, one ask | `vendor-quote-email` |
@@ -144,7 +150,8 @@ Otherwise:
 - **Every unit price has a source you can point at, and it is the route's own source.** On
   `grainger-pricing`, and on `naspo-quote`'s pricing half, that is a tool result on the
   buying institution's own account — the account decides the price, so the wrong one returns
-  a wrong number that still looks valid. On `bbs-sourcing` and `vendor-quote-email` there is
+  a wrong number that still looks valid. On a DGS BPO it is the facility's BPO price list, as
+  Brenda reads it. On `bbs-sourcing` and `vendor-quote-email` there is
   no buying account behind the line at all: the source is the vendor's own written quote,
   attributed and dated. Holding those routes to an account they never had would flag every
   line on a competitive SB/DVBE bid. A line with neither is `[FLAG: why]`, not a number —
@@ -223,10 +230,9 @@ verification. The skills say what to look for; this gate only insists that someb
 
 ## Gate 8 — Deliver to the rep, and stop
 
-**If Gate 0 (c) put the filing after the pricing, run `ca-rfq-intake` now, before the
-hand-off.** The request gets its folder, its run record and its deadline, and the answer the
-rep gave at Gate 0 is written down where the ruling can later be read out of it. A priced
-RFQ that was never filed is the one that misses its next deadline.
+**The run record is current before the hand-off.** `RFQ.md` carries the BC quote number and
+the stage this run reached, written the way `ca-rfq-intake` writes the record, so the next
+person to open the folder sees where it stands.
 
 Write the files where the skill says, hand the rep the file list, and state in the reply
 itself every judgment call made on their behalf. Those are the ones that come back.

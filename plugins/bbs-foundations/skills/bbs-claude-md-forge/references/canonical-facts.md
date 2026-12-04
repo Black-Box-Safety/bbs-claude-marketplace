@@ -267,6 +267,7 @@ marketplace repo, which does not ship to rep machines.
 | Owner declarations (PD 843, CV 012, STD 204, STD 205) stay Jackson's whoever runs the packet | 2026-10-01 | `ca-form-rules.md`, "Who signs what" |
 | Who signs OBS 1000 (GenAI factsheet): rep-signed | 2026-10-01 | `ca-form-rules.md`, "Who signs what" |
 | OBS 4007(C) front page on an LPA order: DVBE box and cert number | 2026-10-01 | `ca-form-rules.md`, "Certification language" |
+| Price method: set per line, not per request (a competitive request can carry Grainger lines) | 2026-11-30 | `/ca-rfq` Gate 4; `bbs-sourcing` Step 1 |
 
 **Open — awaiting Parker**
 

@@ -120,7 +120,7 @@
   {
     "id": "naspo-2",
     "expect": "naspo-quote",
-    "query": "The Corcoran RFQ is already logged in its folder. Produce the response: price the Grainger item numbers, build the quote PDF, and fill the state compliance packet."
+    "query": "The Corcoran RFQ is already logged in its folder. Produce the response: price the Grainger item numbers, get the BC quote values ready, and fill the state compliance packet."
   },
   {
     "id": "price-4",
@@ -259,5 +259,11 @@
     "id": "remember-neg-precedent",
     "expect": "__none__",
     "query": "What did we quote this buyer last time for the same gloves?"
+  },
+  {
+    "id": "naspo-1",
+    "expect": "ca-rfq-intake",
+    "query": "CDCR Corcoran just emailed asking us to quote these Grainger item numbers and sent along the blank state certs to complete.",
+    "note": "Scored 2026-11-30. Parker ruled 2026-09-24 that a fresh 'please quote' request is filed before it is priced (/ca-rfq Gate 0 (c)); naspo-quote's description now says so."
   }
 ]

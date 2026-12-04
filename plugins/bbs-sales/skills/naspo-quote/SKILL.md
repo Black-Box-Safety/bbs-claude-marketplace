@@ -1,18 +1,17 @@
 ---
 name: naspo-quote
 description: >-
-  Run a complete California state agency RFQ response end to end and deliver both halves: live
-  Grainger pricing for the requested item numbers, the BBS sales quote in BC, and the filled CA
-  compliance packet (OBS Line-Item Cost Worksheet, CalRecycle 74, DGS PD 843, Darfur OBS 1500,
-  OBS 1000 GenAI, Bidder Declaration GSPD-05-105). Use whenever a CDCR institution, CalVet
-  home, CSU/UC campus, Caltrans district or any State of California agency asks for pricing on
-  item numbers, sends blank state certs to complete, or both — even if they never say NASPO,
-  and even when the ask looks like only pricing or only paperwork, because on state business
-  the two halves ship together. An agency email that asks for a quote is this skill, not an
-  intake task: ca-rfq-intake only files a request and opens its folder, and does not price or
-  fill anything. Do NOT use for a competitive SB/DVBE bid needing vendor sourcing
-  (use bbs-sourcing), or when the rep wants the forms alone with no pricing
-  (use ca-form-filler).
+  Produce the NASPO / California-schedule half of a State of California agency RFQ that is
+  already filed: live Grainger pricing at cost on the institution's own account, the BC sales
+  quote values, and the filled CA compliance packet (OBS Line-Item Cost Worksheet, CalRecycle
+  74, DGS PD 843, Darfur OBS 1500, OBS 1000 GenAI, Bidder Declaration GSPD-05-105). Runs inside
+  /ca-rfq, entered at its Gate 4 once the request has a deal folder and RFQ.md; use it when a
+  logged CDCR, CalVet, DSH, Caltrans or other state agency request is NASPO- or
+  schedule-routed and needs the price and the packet. A fresh agency email asking for a quote
+  is NOT this skill yet: it is filed first (ca-rfq-intake, /ca-rfq Gate 0, ruled 2026-09-24),
+  then priced here. Do NOT use for CSU, UC or body armor (outside the California state book),
+  for a competitive SB/DVBE bid needing vendor sourcing (bbs-sourcing), for a DGS BPO order
+  (Brenda), or when the rep wants the forms alone with no pricing (ca-form-filler).
 requires: [grainger, business-central, python3, pypdf, pymupdf]
 ---
 
@@ -41,6 +40,10 @@ The RFQ email tells you the items. The folder usually tells you everything else.
   answers, prior comment blocks, what the buyer accepted last time.
 
 Extract for each line: Grainger item number, description, quantity, UOM.
+
+A line with no Grainger item number (lane `sourcing` in `RFQ.md`) is not priced here, and
+never at the Grainger connector by guesswork: it goes to `bbs-sourcing` (`/ca-rfq` Gate 4)
+and is flagged for the rep. This skill prices the Grainger lines only.
 
 ## 2. Price against the right account
 
@@ -229,14 +232,15 @@ seen rendered.
 Write everything to `~/bbs_forms/YYYYMMDD_<Institution>_<Item>/` and copy it into
 the buyer's RFQ folder (a `FILLED/` subfolder keeps blanks and completed apart).
 
-Name files `BBS_<FormID>_<Institution>_<Solicitation>_<YYYYMMDD>.pdf` and the
-quote `<Institution>_Quote_<number>.pdf`.
+Name files `BBS_<FormID>_<Institution>_<Solicitation>_<YYYYMMDD>.pdf`. There is no quote
+file to write: the customer's quote is the BC sales quote, and the rep prints it from BC
+(Parker, 2026-11-11). Name its SQ number in the cover summary.
 
 Write `cover_summary.md` alongside them:
 
 ```markdown
 # BBS Form Packet — <Agency>, <Institution> (<Buyer>)
-**Solicitation:** ... - **BBS Quote:** ... — $X (pre-tax) - **Generated:** ...
+**Solicitation:** ... - **BC quote:** SQ-... — $X (pre-tax) - **Generated:** ...
 **Account:** Grainger ... , track ...
 
 ## Pricing

@@ -18,11 +18,15 @@ Each is a `**Key:** value` line. Unknown is `[FLAG: why]`, never a guess.
 - Submit via: email address, portal, or the buyer's sheet.
 - Solicitation #: number, or "none issued - reference BBS quote".
 - Vehicle: NASPO ValuePoint, DGS BPO, or competitive.
-- Pricing rule: at cost, no markup, or bid (margin is the rep's call).
+- Pricing rule: what the request says about price, if anything. The method itself is set per
+  line, in the Pricing table's Strategy (Parker, 2026-11-30): a competitive request can carry
+  Grainger-priced lines beside lines that are a bid. What a Grainger line sells at is
+  canonical-facts' "Grainger sell rule, by channel", not this file.
 - Rep: Kim Quezon or Aanya Samarasinghe, from the buyer CLAUDE.md Account owner line.
 - CRM RFQ: RFQ-00xxxx, or `[not in CRM]`. Looked up read-only; never created here.
 - BC quote: SQ-10xxxx, or `none`. Set when the quote is read back from BC.
-- PC quote: Provision Connect number (Q 1xxxx) from the saved PDF name, or `none`.
+- PC quote: Provision Connect number (Q 1xxxx) from the saved PDF name, or `none`. Legacy:
+  the NASPO quote is the BC sales quote (Parker, 2026-11-30); kept readable on old records.
 - Stage: one value from the stage enum. The highest Status row with a date.
 
 ## Tables
@@ -50,7 +54,7 @@ outcome row's Evidence carries one of the outcome values.
 
 ## Which stages apply
 
-- NASPO through Provision Connect: logged, priced, quote built (PC quote), packet built only
+- NASPO: logged, priced, quote built (BC quote; PC quote on legacy records), packet built only
   when Forms the buyer requires lists a form, delivered to rep, sent, outcome.
 - DGS BPO release: logged, priced, quote built, sent, outcome.
 - Competitive and Fair and Reasonable bids: every row.
