@@ -30,6 +30,10 @@ from fill_ca_forms import (  # noqa: E402
     PNG_MAGIC, SignatureMissing, check_signatures, check_signer, load_delegation,
     preflight, resolve_sig_path)
 
+# PyMuPDF as the engine imported it, by its current name (None if not installed),
+# kept before any test swaps the fake in for fill_ca_forms.fitz.
+REAL_FITZ = fill_ca_forms.fitz
+
 DOMAIN, DELEGATES = load_delegation()  # read from vendor_profile.json, never typed here
 _BY_ROLE = {d["role"]: d for d in DELEGATES}
 
@@ -102,7 +106,10 @@ class _Doc:
 
     def save(self, path):
         with open(path, "wb") as fh:
-            fh.write(b"%PDF-fake")
+            fh.write(self.tobytes())
+
+    def tobytes(self):
+        return b"%PDF-fake"
 
     def close(self):
         pass
@@ -111,23 +118,24 @@ class _Doc:
 class _FakeFitz:
     """Every blank form carries one field, 'Signature'."""
     Rect = _Rect
+    VersionBind = fill_ca_forms.PYMUPDF_FLOOR   # inside the verified window by definition
 
     class Pixmap:
         def __init__(self, path):
             self.width, self.height = 200, 50
 
     @staticmethod
-    def open(path):
+    def open(path=None, stream=None, filetype=None):
         return _Doc(["Signature"])
 
 
-def _run_main(spec, d):
+def _run_main(spec, d, fake=_FakeFitz):
     """Run main() with the fake fitz. Returns (exit code or None, stderr)."""
     spec_path = os.path.join(d, "spec.json")
     with open(spec_path, "w") as fh:
         json.dump(spec, fh)
     argv, real = sys.argv, fill_ca_forms.fitz
-    sys.argv, fill_ca_forms.fitz = ["fill_ca_forms.py", spec_path], _FakeFitz
+    sys.argv, fill_ca_forms.fitz = ["fill_ca_forms.py", spec_path], fake
     err = io.StringIO()
     code = None
     try:
@@ -522,7 +530,7 @@ def _header(kind):
 
 def _real_pdf(path, pages):
     """pages: [(header text, [(name, type, value)])]. Types: text, check, sig."""
-    import fitz as real
+    real = REAL_FITZ
     doc = real.open()
     for header, fields in pages:
         page = doc.new_page()
@@ -545,7 +553,7 @@ def _real_pdf(path, pages):
 
 
 def _real_png(path):
-    import fitz as real
+    real = REAL_FITZ
     os.makedirs(os.path.dirname(path), exist_ok=True)
     pix = real.Pixmap(real.csRGB, real.IRect(0, 0, 60, 20), False)
     pix.clear_with(0)
@@ -584,7 +592,7 @@ def _run_real(spec, d):
 
 
 def _images_on(path):
-    import fitz as real
+    real = REAL_FITZ
     doc = real.open(path)
     n = sum(len(p.get_images()) for p in doc)
     values = {w.field_name: w.field_value for p in doc for w in (p.widgets() or [])}
@@ -602,7 +610,9 @@ def _calrec_form():
 
 
 def _needs_fitz():
-    return fill_ca_forms.fitz is None
+    """True when main() cannot run on the real PyMuPDF: none installed, or one outside the
+    verified window (test_installed_pymupdf_is_inside_the_verified_window says so, once)."""
+    return fill_ca_forms.fitz is None or bool(fill_ca_forms.pymupdf_problem(fill_ca_forms.fitz))
 
 
 def test_limit_just_under_signs():
@@ -865,7 +875,7 @@ def test_markers_match_real_blanks_when_available():
     folder = os.environ.get("BBS_BLANK_FORMS")
     if not folder or _needs_fitz():
         return
-    import fitz as real
+    real = REAL_FITZ
     for name in sorted(os.listdir(folder)):
         kind = os.path.splitext(name)[0]
         if kind not in TABLE:
@@ -892,6 +902,174 @@ def test_outputs_never_land_in_a_home_dot_folder_or_escape_out_dir():
             assert "plain file name" in msg, (out, msg)
         fill_ca_forms.check_outputs({"out_dir": d, "forms": [{"out": "BBS_PD843.pdf"},
                                                             {"out": "sub/BBS_STD204.pdf"}]})
+
+
+# Windows file locks (bbs-sales 0.16.10, CDCR CMC-12-01-26): Windows refuses to
+# rename over or delete a file any process still holds open; Linux allows both,
+# so these emulate Windows by making os.replace / os.remove refuse.
+
+@contextlib.contextmanager
+def _patched(obj, name, value):
+    real = getattr(obj, name)
+    setattr(obj, name, value)
+    try:
+        yield
+    finally:
+        setattr(obj, name, real)
+
+
+def test_write_pdf_puts_the_whole_file_in_place_and_leaves_no_scratch():
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "deal", "packet.pdf")
+        fill_ca_forms.write_pdf(dest, b"%PDF-one")
+        fill_ca_forms.write_pdf(dest, b"%PDF-two")  # over an existing copy
+        with open(dest, "rb") as fh:
+            assert fh.read() == b"%PDF-two"
+        assert os.listdir(os.path.dirname(dest)) == ["packet.pdf"], os.listdir(d)
+
+
+def test_write_pdf_waits_out_a_lock_that_clears():
+    calls = []
+    real = os.replace
+
+    def locked_twice(src, dst):
+        calls.append(dst)
+        if len(calls) <= 2:
+            raise PermissionError(13, "Access is denied")
+        return real(src, dst)
+
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "packet.pdf")
+        with _patched(os, "replace", locked_twice), \
+                _patched(fill_ca_forms.time, "sleep", lambda s: None):
+            fill_ca_forms.write_pdf(dest, b"%PDF")
+        assert len(calls) == 3, calls
+        assert os.listdir(d) == ["packet.pdf"], os.listdir(d)
+
+
+def test_write_pdf_stops_and_names_the_file_when_the_lock_never_clears():
+    def always_locked(src, dst):
+        raise PermissionError(13, "Access is denied")
+
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "packet.pdf")
+        with open(dest, "wb") as fh:
+            fh.write(b"%PDF-earlier")
+        with _patched(os, "replace", always_locked), \
+                _patched(fill_ca_forms.time, "sleep", lambda s: None):
+            try:
+                fill_ca_forms.write_pdf(dest, b"%PDF-new")
+            except SystemExit as e:
+                msg = str(e.code)
+            else:
+                raise AssertionError("a lock that never clears must stop the run")
+        assert msg.startswith("STOP:") and dest in msg and "PDF viewer" in msg, msg
+        with open(dest, "rb") as fh:
+            assert fh.read() == b"%PDF-earlier", "a failed write must not touch the old copy"
+        assert os.listdir(d) == ["packet.pdf"], "the scratch copy must be cleaned up"
+
+
+def test_a_scratch_file_that_cannot_be_deleted_never_hides_the_real_error():
+    def in_use(path):
+        raise PermissionError(32, "being used by another process")
+
+    with tempfile.TemporaryDirectory() as d:
+        scratch = os.path.join(d, "packet.pdf.tmp")
+        open(scratch, "wb").close()
+        with _patched(os, "remove", in_use), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            fill_ca_forms.discard(scratch)  # must not raise
+        assert scratch in err.getvalue()
+        fill_ca_forms.discard(os.path.join(d, "never-made.pdf"))
+
+
+def test_read_json_keeps_dashes_and_takes_a_notepad_bom():
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "spec.json")
+        value = {"product_summary": "Lanyards — 36’’"}
+        with open(path, "w", encoding="utf-8-sig") as fh:
+            json.dump(value, fh, ensure_ascii=False)
+        assert fill_ca_forms.read_json(path) == value
+
+
+def test_utf8_output_lets_a_cp1252_pipe_print_the_flag():
+    raw = io.BytesIO()
+    pipe = io.TextIOWrapper(raw, encoding="cp1252")  # what Windows gives a pipe
+    real_out, real_err = sys.stdout, sys.stderr
+    sys.stdout = sys.stderr = pipe
+    try:
+        fill_ca_forms.utf8_output()
+        print("⚑ SIGNATURE REQUIRED")
+        pipe.flush()
+    finally:
+        sys.stdout, sys.stderr = real_out, real_err
+    # Windows ends the line with \r\n; the symbol is what this is about.
+    assert raw.getvalue().decode("utf-8").splitlines() == ["⚑ SIGNATURE REQUIRED"]
+
+
+def test_open_pdf_hands_pymupdf_bytes_not_a_path():
+    seen = []
+
+    class Spy(_FakeFitz):
+        @staticmethod
+        def open(path=None, stream=None, filetype=None):
+            seen.append((path, stream, filetype))
+            return _Doc(["Signature"])
+
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "blank.pdf")
+        with open(src, "wb") as fh:
+            fh.write(b"%PDF-blank")
+        with _patched(fill_ca_forms, "fitz", Spy):
+            fill_ca_forms.open_pdf(src)
+    assert seen == [(None, b"%PDF-blank", "pdf")], seen
+
+
+# ---------- the verified PyMuPDF window ----------
+
+class _Version:
+    def __init__(self, version):
+        self.VersionBind = version
+
+
+def test_pymupdf_window_admits_floor_to_below_ceiling_only():
+    floor, ceiling = fill_ca_forms.PYMUPDF_FLOOR, fill_ca_forms.PYMUPDF_CEILING
+    assert fill_ca_forms.PYMUPDF_SPEC == f"pymupdf>={floor},<{ceiling}"
+    assert fill_ca_forms.PYMUPDF_SPEC in fill_ca_forms.PYMUPDF_INSTALL
+    for ok in (floor, "1.26.6", "1.28.2", "1.99.0"):
+        assert fill_ca_forms.pymupdf_problem(_Version(ok)) is None, ok
+    for version, why in (("2.0", "PD 843"), ("2.2", "STD 204"), ("2.10.1", "PD 843"),
+                         ("1.26.4", "verified only on"), ("1.24.14", "verified only on"),
+                         ("", "version unknown"), (None, "version unknown"),
+                         ("dev", "verified only on")):
+        msg = fill_ca_forms.pymupdf_problem(_Version(version))
+        assert msg and why in msg and fill_ca_forms.PYMUPDF_SPEC in msg, (version, msg)
+        assert msg.endswith("Nothing written."), msg
+    assert "version unknown" in fill_ca_forms.pymupdf_problem(object())
+
+
+def test_pymupdf_2x_stops_main_before_anything_is_written():
+    class Fitz2(_FakeFitz):
+        VersionBind = "2.2"
+
+        @staticmethod
+        def open(path):
+            raise AssertionError("main() opened a form on PyMuPDF 2.x")
+    with tempfile.TemporaryDirectory() as d:
+        spec = _spec(d, [_form()])
+        code, _err = _run_main(spec, d, fake=Fitz2)
+        assert code and str(code).startswith("STOP: PyMuPDF 2.2 is installed"), code
+        assert fill_ca_forms.PYMUPDF_SPEC in str(code), code
+        assert not os.path.exists(spec["out_dir"])
+
+
+def test_installed_pymupdf_is_inside_the_verified_window():
+    # The one loud failure on a machine with the wrong PyMuPDF: the real-form tests
+    # above skip there, because main() would refuse every one of them.
+    if REAL_FITZ is None:
+        return
+    problem = fill_ca_forms.pymupdf_problem(REAL_FITZ)
+    assert not problem, problem
 
 
 def main():

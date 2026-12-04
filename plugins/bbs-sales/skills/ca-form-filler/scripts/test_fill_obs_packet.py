@@ -25,6 +25,8 @@ of this is evidence about a rendered packet.
 
 Stdlib only, no pytest, so it runs wherever the plugin is installed.
 """
+import contextlib
+import io
 import json
 import os
 import sys
@@ -34,6 +36,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import fill_obs_packet as fop  # noqa: E402
+
+# PyMuPDF as the engine imported it, by its current name (None if not installed).
+fitz = fop._signing().fitz
 
 with open(fop.VENDOR_PROFILE, encoding="utf-8") as _fh:
     VP = json.load(_fh)
@@ -361,6 +366,8 @@ def test_missing_png_stops_before_any_packet():
 
 
 def test_a_delegate_with_no_png_on_file_gets_blank_flagged_rep_lines():
+    if fitz is None:  # _pngs() draws the stand-in signature images with PyMuPDF
+        return
     import tempfile
     kim = _delegate("Kim Quezon")
     assert kim["signature_image"] is None
@@ -395,27 +402,41 @@ def test_printed_grand_total_must_agree_with_the_quote_total():
     assert all(ln["delegate"] is None for ln in _plan(big).values())
 
 
-def test_stamping_flags_a_page_the_form_table_cannot_identify():
+def _signing_inputs(d):
+    inp = _inputs(_parker())
+    inp["master_root"] = os.path.join(d, "Black Box Safety - MASTER")
+    _pngs(inp["master_root"])
+    return inp
+
+
+def _stamp_on(pdf, inp):
+    """stamp_signatures on the packet at pdf, in memory, as main() runs it.
+    Returns (flags, stamped page numbers, widget names left)."""
+    plan = fop.signing_plan(fop.load_profile(), inp)
+    fop.check_images(plan, inp)
+    doc = fop._signing().open_pdf(pdf)  # by bytes: no Windows lock on the temp dir
     try:
-        import fitz  # noqa: F401
-    except ImportError:
+        flags = fop.stamp_signatures(doc, plan)
+        stamped = [p.number + 1 for p in doc if p.get_images()]
+        left = [w.field_name for p in doc for w in (p.widgets() or [])]
+    finally:
+        doc.close()
+    return flags, stamped, left
+
+
+def test_stamping_flags_a_page_the_form_table_cannot_identify():
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         pdf = os.path.join(d, "p.pdf")
         _synthetic_packet(pdf, pd843_header=None)
-        inp = _inputs(_parker())
-        inp["master_root"] = os.path.join(d, "Black Box Safety - MASTER")
-        _pngs(inp["master_root"])
-        plan = fop.signing_plan(fop.load_profile(), inp)
-        fop.check_images(plan, inp)
-        flags = fop.stamp_signatures(pdf, plan)
+        flags, _, _ = _stamp_on(pdf, _signing_inputs(d))
         assert len(flags) == 1 and "page 21 is not identified as PD843" in flags[0], flags
 
 
 def _synthetic_packet(path, obs1000_sigs=1, pd843_header="PD843"):
     """24 pages; the signature pages carry the form table's markers and fields."""
-    import fitz
     fcf = fop._signing()
     table = fcf.load_form_table()
     by_page = {ln[2]: ln for ln in fop.SIGNATURE_LINES}
@@ -439,7 +460,6 @@ def _synthetic_packet(path, obs1000_sigs=1, pd843_header="PD843"):
 
 
 def _pngs(root):
-    import fitz
     fcf = fop._signing()
     for d in DELEGATES:
         if d["signature_image"]:
@@ -451,66 +471,233 @@ def _pngs(root):
 
 
 def test_stamping_puts_a_png_on_every_line_and_no_text():
-    try:
-        import fitz
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         pdf = os.path.join(d, "p.pdf")
         _synthetic_packet(pdf)
-        inp = _inputs(_parker())
-        inp["master_root"] = os.path.join(d, "Black Box Safety - MASTER")
-        _pngs(inp["master_root"])
-        plan = fop.signing_plan(fop.load_profile(), inp)
-        fop.check_images(plan, inp)
-        assert fop.stamp_signatures(pdf, plan) == []
-        doc = fitz.open(pdf)
-        stamped = [p.number + 1 for p in doc if p.get_images()]
-        left = [w.field_name for p in doc for w in (p.widgets() or [])]
-        doc.close()
+        flags, stamped, left = _stamp_on(pdf, _signing_inputs(d))
+        assert flags == [], flags
         assert stamped == [2, 15, 16, 19, 21, 24], stamped
         assert left == [], left
 
 
 def test_stamping_flags_obs1000_when_its_field_is_ambiguous():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         pdf = os.path.join(d, "p.pdf")
         _synthetic_packet(pdf, obs1000_sigs=2)
-        inp = _inputs(_parker())
-        inp["master_root"] = os.path.join(d, "Black Box Safety - MASTER")
-        _pngs(inp["master_root"])
-        plan = fop.signing_plan(fop.load_profile(), inp)
-        fop.check_images(plan, inp)
-        flags = fop.stamp_signatures(pdf, plan)
+        flags, _, _ = _stamp_on(pdf, _signing_inputs(d))
         assert len(flags) == 1 and "OBS 1000" in flags[0] and "found 2" in flags[0], flags
 
 
 def test_stamping_stops_when_a_signature_page_reads_as_another_form():
-    try:
-        import fitz  # noqa: F401
-    except ImportError:
+    if fitz is None:
         return
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         pdf = os.path.join(d, "p.pdf")
         _synthetic_packet(pdf, pd843_header="CalRecycle74")
-        inp = _inputs(_parker())
-        inp["master_root"] = os.path.join(d, "Black Box Safety - MASTER")
-        _pngs(inp["master_root"])
-        plan = fop.signing_plan(fop.load_profile(), inp)
-        fop.check_images(plan, inp)
         try:
-            fop.stamp_signatures(pdf, plan)
+            _stamp_on(pdf, _signing_inputs(d))
         except SystemExit as e:
             assert "page 21 reads as CalRecycle74, not PD843" in str(e.code), e.code
         else:
             raise AssertionError("a moved page must stop the run")
+
+
+# The whole run, as a rep runs it: blank packet + inputs.json -> one packet.
+# bbs-sales 0.16.10 died on every signed run on Windows (Kim, CDCR CMC-12-01-26):
+# PyMuPDF still held a scratch copy of the packet open, and Windows will not
+# rename over or delete an open file. Linux allows both, so nothing here saw it.
+# Since 0.16.11 the packet is filled, annotated and signed in memory and written
+# once through fill_ca_forms.write_pdf (whose lock handling is tested in
+# naspo-quote's test_fill_ca_forms.py). These pin the run end to end; on the
+# Windows CI runner the locks are real.
+
+def _full_blank(path, inp, **packet):
+    """A stand-in for the blank CDCR packet: _synthetic_packet's signature pages
+    plus a widget for every field the filler writes, on that field's page.
+    Real CDCR names go in through /T, because PyMuPDF 2.x's add_widget rejects
+    some of them (it splits on "." and leaves parentheses unbalanced)."""
+    _synthetic_packet(path, **packet)
+    with open(path, "rb") as fh:
+        doc = fitz.open(stream=fh.read(), filetype="pdf")
+    plan = fop.signing_plan(fop.load_profile(), inp)
+    per_page = {}
+    for i, fv in enumerate(fop.build_field_values(fop.load_profile(), inp, plan)):
+        k = per_page[fv["page"]] = per_page.get(fv["page"], 0) + 1
+        placeholder = "stand-in %d" % i
+        w = fitz.Widget()
+        w.field_name = placeholder
+        w.rect = fitz.Rect(320, 100 + 16 * k, 560, 112 + 16 * k)
+        w.field_type = (fitz.PDF_WIDGET_TYPE_CHECKBOX if str(fv["value"]).startswith("/")
+                        else fitz.PDF_WIDGET_TYPE_TEXT)
+        xref = doc[fv["page"] - 1].add_widget(w).xref
+        # 1.x puts /T on the widget; 2.x on a parent field it creates. Rename
+        # whichever object carries the placeholder.
+        while doc.xref_get_key(xref, "T") != ("string", placeholder):
+            parent = doc.xref_get_key(xref, "Parent")
+            assert parent[0] == "xref", "no field carries %r" % placeholder
+            xref = int(parent[1].split()[0])
+        doc.xref_set_key(xref, "T", fitz.get_pdf_str(fv["field_id"]))
+    doc.save(path)
+    doc.close()
+
+
+def _run_packet(d, **packet):
+    """Run main() on a stand-in packet. Returns (deal folder, printed, exit)."""
+    inp = _signing_inputs(d)
+    blank = os.path.join(d, "blank.pdf")
+    _full_blank(blank, inp, **packet)
+    inputs = os.path.join(d, "inputs.json")
+    with open(inputs, "w", encoding="utf-8") as fh:
+        json.dump(inp, fh)
+    deal = os.path.join(d, "deal")
+    os.makedirs(deal)
+    argv, out, code = sys.argv, io.StringIO(), None
+    sys.argv = ["fill_obs_packet.py", blank, inputs, os.path.join(deal, "packet.pdf")]
+    try:
+        with contextlib.redirect_stdout(out):
+            fop.main()
+    except SystemExit as e:
+        code = e.code
+    finally:
+        sys.argv = argv
+    return deal, out.getvalue(), code
+
+
+def test_a_run_writes_one_signed_packet_and_nothing_else():
+    if fitz is None:
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        real_open, by_path = fitz.open, []
+
+        def spy(*args, **kw):
+            if args and isinstance(args[0], (str, os.PathLike)):
+                by_path.append(args[0])
+            return real_open(*args, **kw)
+
+        fitz.open = spy
+        try:
+            deal, printed, code = _run_packet(d)
+        finally:
+            fitz.open = real_open
+        assert code is None, code
+        assert by_path == [], "PyMuPDF opened the packet by path: %r" % by_path
+        assert os.listdir(deal) == ["packet.pdf"], os.listdir(deal)
+        assert "Signatures stamped: 6" in printed, printed
+        doc = fop._signing().open_pdf(os.path.join(deal, "packet.pdf"))
+        try:
+            stamped = [p.number + 1 for p in doc if p.get_images()]
+            first_page = doc[1].get_text()
+            dvbe = [w.field_value for w in doc[1].widgets()
+                    if w.field_name == "OBS RFQ 4007(B) - DVBE Checkbox"]
+        finally:
+            doc.close()
+        assert stamped == [2, 15, 16, 19, 21, 24], stamped
+        assert LEGAL in first_page, "the Business Name annotation is missing"
+        assert dvbe and dvbe[0] not in ("", "Off", False), dvbe
+
+
+def test_a_run_that_stops_writes_nothing():
+    if fitz is None:
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        deal, _printed, code = _run_packet(d, pd843_header="CalRecycle74")
+        assert "No packet written" in str(code), code
+        assert os.listdir(deal) == [], os.listdir(deal)
+
+
+def test_a_run_as_windows_runs_it_keeps_dashes_and_prints_flags():
+    """The script run as Claude Code runs it, with Windows' defaults forced on:
+    a piped stdout in cp1252 (no ⚑), and every text-mode open() without an
+    encoding made an error (on Windows it would read UTF-8 as cp1252). The
+    inputs come with a byte-order mark, as Notepad can save them, and a dash and
+    a curly apostrophe that must reach the packet exactly as written."""
+    if fitz is None:
+        return
+    if sys.version_info < (3, 10):
+        return  # -X warn_default_encoding arrived in 3.10
+    import subprocess
+    import tempfile
+    summary = "Breakaway lanyards — 36’’, black"
+    with tempfile.TemporaryDirectory() as d:
+        inp = _signing_inputs(d)
+        inp["product_summary"] = summary
+        blank = os.path.join(d, "blank.pdf")
+        _full_blank(blank, inp, obs1000_sigs=2)  # an ambiguous OBS 1000 -> a ⚑ line
+        inputs = os.path.join(d, "inputs.json")
+        with open(inputs, "w", encoding="utf-8-sig") as fh:
+            json.dump(inp, fh, ensure_ascii=False)
+        out = os.path.join(d, "packet.pdf")
+        env = dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0")
+        env.pop("CLAUDE_PLUGIN_ROOT", None)
+        run = subprocess.run(
+            [sys.executable, "-X", "warn_default_encoding",
+             "-W", "error::EncodingWarning:__main__",
+             "-W", "error::EncodingWarning:fill_ca_forms",
+             os.path.join(HERE, "fill_obs_packet.py"), blank, inputs, out],
+            capture_output=True, env=env)
+        stdout = run.stdout.decode("utf-8")
+        assert run.returncode == 0, (stdout, run.stderr.decode("utf-8", "replace"))
+        assert "⚑ SIGNATURE REQUIRED — OBS 1000" in stdout, stdout
+        doc = fop._signing().open_pdf(out)
+        try:
+            got = [w.field_value for p in doc for w in (p.widgets() or [])
+                   if w.field_name == "DVBE Dec. DGS PD 843 - Desc"]
+        finally:
+            doc.close()
+        assert got == [summary], got
+
+
+def test_a_run_under_windows_file_locking():
+    """On Linux, emulate Windows: os.replace and os.remove refuse a file this
+    process still holds open. On Windows the OS enforces it for real."""
+    if fitz is None:
+        return
+    import tempfile
+    fd_dir = "/proc/self/fd"
+    if os.name != "nt" and not os.path.isdir(fd_dir):
+        return  # no way to see open files here; the Windows CI runner covers it
+
+    def held(path):
+        if os.name == "nt" or not os.path.exists(path):
+            return False
+        path = os.path.realpath(path)
+        for fd in os.listdir(fd_dir):
+            try:
+                if os.path.realpath(os.readlink(os.path.join(fd_dir, fd))) == path:
+                    return True
+            except OSError:
+                pass
+        return False
+
+    real_replace, real_remove = os.replace, os.remove
+
+    def replace(src, dst):
+        if held(src) or held(dst):
+            raise PermissionError(13, "Access is denied (emulated): %s -> %s" % (src, dst))
+        return real_replace(src, dst)
+
+    def remove(path):
+        if held(path):
+            raise PermissionError(32, "in use by another process (emulated): %s" % path)
+        return real_remove(path)
+
+    with tempfile.TemporaryDirectory() as d:
+        os.replace, os.remove = replace, remove
+        try:
+            deal, _printed, code = _run_packet(d)
+        finally:
+            os.replace, os.remove = real_replace, real_remove
+        assert code is None, code
+        assert os.listdir(deal) == ["packet.pdf"], os.listdir(deal)
 
 
 def main():

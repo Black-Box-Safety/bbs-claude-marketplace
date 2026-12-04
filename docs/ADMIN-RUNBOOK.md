@@ -136,6 +136,13 @@ console's connector tool controls (per-tool "Tool permission restrictions"):
   Application Administrator approves them once (reconnecting does not add them). Then turn
   on its write actions, and make sure the Teams send tools are not left at a default
   `blocked`, or Claude has no tool to send with.
+- set to **`ask`** the thirteen connector tools ruled on 2026-12-01: the Vercel deploy,
+  promote and rollback tools, the Sales CRM record update, the Supabase migration tool, the
+  Shopify GraphQL mutation tool, and the seven QuickBooks invoice and estimate create, update
+  and delete tools. The names are in one place: `plugins/bbs-foundations/docs/MANAGED-SETTINGS.md`,
+  "Deploys, `gh api` merges and connector writes ask first". Until this is done those tools
+  are ungated in the Desktop chat window and Cowork, whatever the settings file says. Supabase
+  `execute_sql` is deliberately not on the list (Parker, 2026-12-01: no ask on a read).
 
 A connector the org has not connected has nothing to set yet; when one is connected, set
 its send tools here before assigning it to anyone. When a deny or ask entry is added in the

@@ -117,7 +117,18 @@ fi
 # Business Central and keep the token encrypted in the Keychain. Homebrew's Python refuses a plain pip install (PEP 668), so retry the --user
 # install with the flag it names; a --user install never touches Homebrew's own packages. On a
 # Mac without the command-line tools, /usr/bin/python3 is a stub that only offers to install them.
-PY_PACKAGES="pypdf pymupdf openpyxl msal msal-extensions"
+# PyMuPDF is held to the window the California form fill is verified on (PYMUPDF_SPEC in
+# plugins/bbs-sales/skills/naspo-quote/scripts/fill_ca_forms.py says why): from 2.0 it writes a
+# PD 843 and STD 204 that look filled and are wrong. The floor is what the command-line tools'
+# Python 3.9 can install; a newer python3 gets 1.28.2. The check below reads the version too, so
+# a Mac that already has 2.x is moved back into the window on the next run. bbs-setup.ps1 holds
+# the same two values; scripts/tests/test_pymupdf_window.py fails when the copies drift.
+PYMUPDF_FLOOR="1.26.5"
+PYMUPDF_CEILING="2"
+PY_PACKAGES="pypdf pymupdf>=$PYMUPDF_FLOOR,<$PYMUPDF_CEILING openpyxl msal msal-extensions"
+PY_HAVE='import sys, pypdf, pymupdf, openpyxl, msal, msal_extensions
+v = lambda s: tuple(int(x) for x in s.split(".")[:3])
+sys.exit(not (v(sys.argv[1]) <= v(pymupdf.VersionBind) < v(sys.argv[2])))'
 if ! python3 -c 'import sys' >/dev/null 2>&1; then
   if [[ $DRY_RUN -eq 1 ]]; then
     printf '[would]   %-22s %s\n' "python packages" "$PY_PACKAGES after python3 works"
@@ -125,15 +136,16 @@ if ! python3 -c 'import sys' >/dev/null 2>&1; then
     echo "[missing] python3                run: xcode-select --install   then run this script again"
     failed+=("python3")
   fi
-elif python3 -c 'import pypdf, fitz, openpyxl, msal, msal_extensions' >/dev/null 2>&1; then
+elif python3 -c "$PY_HAVE" "$PYMUPDF_FLOOR" "$PYMUPDF_CEILING" >/dev/null 2>&1; then
   printf '[ok]      %s\n' "$PY_PACKAGES"
 elif [[ $DRY_RUN -eq 1 ]]; then
   printf '[would]   %-22s %s\n' "python packages" "$PY_PACKAGES"
 else
   printf '[install] %-22s %s\n' "python packages" "$PY_PACKAGES"
+  # --upgrade, as bbs-setup.ps1 does: a PyMuPDF too old to answer to `pymupdf` is upgraded, not skipped.
   # shellcheck disable=SC2086
-  python3 -m pip install --user --quiet $PY_PACKAGES >/dev/null 2>&1 ||
-    python3 -m pip install --user --quiet --break-system-packages $PY_PACKAGES >/dev/null 2>&1 ||
+  python3 -m pip install --user --upgrade --quiet $PY_PACKAGES >/dev/null 2>&1 ||
+    python3 -m pip install --user --upgrade --quiet --break-system-packages $PY_PACKAGES >/dev/null 2>&1 ||
     { echo "warning: pip could not install $PY_PACKAGES; the form-fill scripts print the exact command when first run." >&2
       failed+=("python packages"); }
 fi
