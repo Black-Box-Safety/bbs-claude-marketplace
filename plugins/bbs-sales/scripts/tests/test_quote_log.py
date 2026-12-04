@@ -164,6 +164,7 @@ class TestHistory(Buyer):
             rc, out = self.run_cli("build", self.buyer, "--write")
         self.assertEqual((rc, out), (3, ""))
         self.assertIn("typed row", err.getvalue())
+        self.assertNotIn("10.27.26 - gloves", err.getvalue())
         self.assertEqual(self.log(), typed)
         # Removing the check line is how a person accepts the rebuild.
         self.log("\n".join(l for l in typed.splitlines() if "table check" not in l) + "\n")

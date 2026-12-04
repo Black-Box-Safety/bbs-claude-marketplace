@@ -67,7 +67,8 @@ Typed by hand before the log was rebuilt from RFQ.md; kept as written.
 
 One row per deal folder, newest first. Outcome is the `RFQ.md` outcome row's evidence
 (`won - SO <number> per BC <date>`), `sent`, or `open - <stage>`, followed by the deal's
-`- outcome: [FLAG: why]` entry under `## Flags` when an outcome cannot be sourced yet. To
+`- outcome: [FLAG: why]` entry under `## Flags` (written with `rfq_record.py add-flag`) when an
+outcome cannot be sourced yet. To
 change a row, change that deal's `RFQ.md` through `rfq_record.py` (`set-stage`, `set-header`)
 and rebuild. The table check line fingerprints everything between the title and History, so
 a hand edit there makes the next rebuild refuse and list the lines instead of dropping them. Value is Sell × Qty from the record's Pricing when every

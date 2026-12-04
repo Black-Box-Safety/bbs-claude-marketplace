@@ -32,7 +32,8 @@ Each row: Date (Received, else the logged date, else the date in the folder name
 (from the RFQ.md title) | Quote # (BC quote, else the Provision Connect quote) | Vehicle |
 Value (Sell x Qty over every line still being quoted, only when each has both; BC's sales
 quote total is the record) | Outcome (the outcome row's evidence, "sent", or "open - <stage>",
-followed by the deal's "- outcome: [FLAG: why]" entry under ## Flags when it has one) | Deal (the folder name, the join key). Outcome sits in the sixth column, where the
+followed by the deal's "- outcome: [FLAG: why]" entry under ## Flags, written with
+rfq_record.py add-flag, when it has one) | Deal (the folder name, the join key). Outcome sits in the sixth column, where the
 desk-context hook reads it for close-out. Stdlib only.
 """
 import argparse
@@ -281,14 +282,16 @@ def main(argv=None):
     try:
         text = build(a.buyer_dir, existing)
     except EditedLog as e:
+        fresh = set(build(a.buyer_dir).splitlines())
+        changed = [l for l in e.lines if l not in fresh] or e.lines
         print("refused: quote-log.md was changed by hand outside ## History since it was last "
               "rebuilt, and a rebuild would drop that change. Put an outcome or a fix in the deal's "
               "RFQ.md and move any note under ## History, then delete the table check line and "
-              "rebuild. Lines now between the title and ## History:", file=sys.stderr)
-        for l in e.lines[:15]:
+              "rebuild. Lines on disk that a fresh rebuild would not write:", file=sys.stderr)
+        for l in changed[:15]:
             print("  " + l, file=sys.stderr)
-        if len(e.lines) > 15:
-            print("  (+%d more)" % (len(e.lines) - 15), file=sys.stderr)
+        if len(changed) > 15:
+            print("  (+%d more)" % (len(changed) - 15), file=sys.stderr)
         return 3
     if not a.write:
         sys.stdout.write(text)

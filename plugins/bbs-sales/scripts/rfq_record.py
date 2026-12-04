@@ -438,6 +438,38 @@ def set_header(rec, key, value):
     rec.header[key] = value
 
 
+def add_flag(rec, text):
+    """Add "- <text>" to the record's ## Flags, in place of "- none". An entry that starts with
+    "outcome:" replaces an earlier "outcome:" entry, so a deal carries one. Returns False when
+    the same entry is already there. Raises ValueError when the record has no ## Flags."""
+    text = re.sub(r"[\r\n]+", " ", text).strip()
+    if not text:
+        raise ValueError("empty flag text")
+    key = next((k for k in rec.sections if re.sub(r"#(dup)?\d+$", "", k).strip() == "## Flags"), None)
+    if key is None:
+        raise ValueError("RFQ.md has no ## Flags section")
+    nl = rec.newline
+    lines = rec.sections[key].split(nl)
+    entry = "- " + text
+    bullets = [i for i, l in enumerate(lines) if l.startswith("- ")]
+    if any(lines[i].strip() == entry for i in bullets):
+        return False
+    outcome = re.compile(r"^-\s*outcome\s*:", re.I)
+    same = next((i for i in bullets if lines[i].strip().lower() == "- none"
+                 or (outcome.match(entry) and outcome.match(lines[i]))), None)
+    if same is not None:
+        lines[same] = entry
+    elif bullets:
+        lines.insert(bullets[-1] + 1, entry)
+    else:
+        at = 1
+        while at < len(lines) and not lines[at].strip():
+            at += 1
+        lines[at:at] = [entry] if at > 1 else ["", entry]
+    rec.sections[key] = nl.join(lines)
+    return True
+
+
 def upsert_pricing(rec, row):
     for i, r in enumerate(rec.pricing):
         if r.num == row.num:
@@ -1099,6 +1131,9 @@ def _build_parser():
     sp.add_argument("rfq")
     sp.add_argument("key")
     sp.add_argument("value")
+    sp = sub.add_parser("add-flag")
+    sp.add_argument("rfq")
+    sp.add_argument("text")
     sp = sub.add_parser("upsert-pricing")
     sp.add_argument("rfq")
     sp.add_argument("--json", required=True, dest="row")
@@ -1155,6 +1190,16 @@ def _run(a):
         except KeyError:
             raise _CliError("unknown header key %r" % a.key)
         _save(rec, a.rfq)
+        return 0
+    if a.cmd == "add-flag":
+        rec = _load_v2(a.rfq)
+        try:
+            changed = add_flag(rec, a.text)
+        except ValueError as e:
+            raise _CliError(str(e))
+        if changed:
+            _save(rec, a.rfq)
+        print("added" if changed else "unchanged")
         return 0
     if a.cmd == "upsert-pricing":
         rec = _load_v2(a.rfq)
