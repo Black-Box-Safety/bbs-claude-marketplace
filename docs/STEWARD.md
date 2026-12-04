@@ -383,7 +383,10 @@ Write it up with evidence and move to the next slice. Do not idle.
   - **`taste-skill` retired — RULED 2026-12-04.** Parker, in session: "drop taste-skill from the
     marketplace", after the 2026-12-04 refresh (#123) held it at `v2.1.5`. Removed from
     `marketplace.json` and the README; reason recorded under "Considered, not included" in
-    `docs/COMMONS.md`. The maintainer-tier mechanism stays; `dashboard-design` uses it.
+    `docs/COMMONS.md`; `plugins/bbs-foundations/docs/MANAGED-SETTINGS.md` `enabledPlugins` row
+    updated. The maintainer-tier mechanism stays; `dashboard-design` uses it. **Open action for
+    Parker:** `claude plugin uninstall taste-skill@bbs-claude-marketplace --scope user` on each
+    machine where he installed it; removing the entry does not remove a user-scope install.
 
 - **Email signatures — RULED 2026-10-30.** Parker, in session, with his own Outlook
   signature export in hand. A rep's signature is their real Outlook rendering with the

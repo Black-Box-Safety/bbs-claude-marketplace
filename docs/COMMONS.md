@@ -258,7 +258,7 @@ The entry carries both `ref` and `sha`, so a force-moved tag cannot change what 
 | `meeting-insights-analyzer` | No independent upstream — it is a directory inside an aggregator list. Pin unverified, and there is nothing maintained to pin |
 | claude-persona | Marketing tier, burns seat limits; admin only |
 | `google-workspace-skills` | BBS is Microsoft 365 |
-| `taste-skill` (`Leonxlnx/taste-skill`) | **Retired 2026-12-04, Parker, in session: "drop taste-skill from the marketplace".** Was maintainer-tier, pinned `v2.1.5` / `12af471f627f866411b4bd785b19646d3672784c` from 2026-10-27 (PR #71) to 2026-12-04. Why: the refresh of 2026-12-04 (#123) found upstream `v2.5.1` (commit `f6b76575f949707b4e3c37cd86cb44b0b98643e8`) re-aimed at company websites with "motion on every page", away from the internal operational pages it was admitted for; it adds a `Stop` hook declared in `SKILL.md` frontmatter (not in `plugin.json` or `hooks/`) that can block a turn and run headless Chrome for up to ten minutes, plus a `references/gate.md` instruction to copy that hook into a project's `.claude/settings.json`; the diff from the pin is 1,674 files, +127,566 / −35,474. `dashboard-design` (pinned 2026-12-04, #122) now covers the dashboard work. **If it is ever proposed again:** look for hooks in `SKILL.md` frontmatter and in prose that tells the agent to write settings, not only in manifests |
+| `taste-skill` (`Leonxlnx/taste-skill`) | **Retired 2026-12-04, Parker, in session: "drop taste-skill from the marketplace".** Was maintainer-tier at `v2.1.5` / `12af471f627f866411b4bd785b19646d3672784c`: pin read 2026-10-27; in the catalog from 2026-11-11 (#71) to 2026-12-04. Why: the refresh of 2026-12-04 (#123) found upstream `v2.5.1` (commit `f6b76575f949707b4e3c37cd86cb44b0b98643e8`) re-aimed at company websites with "motion on every page", away from the internal operational pages it was admitted for; it adds a `Stop` hook declared in `SKILL.md` frontmatter (not in `plugin.json` or `hooks/`) that can block a turn and run headless Chrome for up to ten minutes, plus a `references/gate.md` instruction to copy that hook into a project's `.claude/settings.json`; the diff from the pin is 1,674 files, +127,566 / −35,474. `dashboard-design` (pinned 2026-12-04, #122) now covers the dashboard work. **If it is ever proposed again:** look for hooks in `SKILL.md` frontmatter and in prose that tells the agent to write settings, not only in manifests |
 
 ### `ComposioHQ/awesome-claude-skills` — evaluated in full, zero additions
 
@@ -376,4 +376,4 @@ because selection does not work.
 ---
 
 *Maintainer: Parker Marshall · Curator agent: `.claude/agents/commons-curator.md` · Last
-verified: 2026-09-16 (roster) · 2026-12-04 (`taste-skill` retired; `dashboard-design`)*
+verified: 2026-09-16 (roster) · 2026-12-04 (`dashboard-design`) · `taste-skill` retired 2026-12-04*
