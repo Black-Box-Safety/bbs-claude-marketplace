@@ -98,9 +98,14 @@ rfq_record.py current-stage $F
 rfq_record.py compile $F -o /tmp/rfq-state.json
 rfq_record.py set-stage $F priced --date 2026-10-28 --evidence "Grainger MCP 880000001 2026-10-28" [--force --by "<person>"] [--correct "<reason>" --by "<person>"]
 rfq_record.py set-header $F "BC quote" SQ-900002
+rfq_record.py add-flag $F "outcome: [FLAG: no SQ in BC; ask the rep]"
 rfq_record.py upsert-pricing $F --json '{"num": 2, "vendor": "Acme Valve", "vendor_ref": "QuoteCB0000024667.pdf", "cost": 310.0, "sell": 372.0, "strategy": "cost plus 20%", "lead": "5 days", "line_stage": "vendor quoted", "evidence": "QuoteCB0000024667.pdf"}'
 rfq_record.py migrate scripts/tests/fixtures/v1_cmd_hvac.md --rep "Kim Quezon" --dry-run
 ```
+
+`add-flag` puts `- <text>` under `## Flags`, in place of `- none`, and prints `added` or
+`unchanged`. An entry starting `outcome:` replaces an earlier `outcome:` entry, so a deal
+carries one; `quote_log.py` shows it in the buyer's quote-log row until an outcome is set.
 
 `migrate` rewrites a v1 record in place and prints the judgment notes; it refuses a record
 that is already v2. `--dry-run` prints the notes and writes nothing, not even the sidecar.

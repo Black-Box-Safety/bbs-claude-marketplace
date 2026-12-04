@@ -271,5 +271,42 @@ class TestDealPathRegistry(CliBase):
         self.assertEqual(state["deal_path"], "")
 
 
+class TestAddFlag(CliBase):
+    def flags(self):
+        if os.path.dirname(HERE) not in sys.path:
+            sys.path.insert(0, os.path.dirname(HERE))
+        import rfq_record as rr
+        with open(self.rfq, encoding="utf-8", newline="") as f:
+            return rr._flags(rr.parse(f.read()))
+
+    def test_replaces_none_then_appends_and_is_idempotent(self):
+        self.rfq = self.copy("v2_naspo_full.md", "c")
+        rc = run_cli(["add-flag", self.rfq, "outcome: [FLAG: no SQ in BC]"])
+        self.assertEqual((rc.returncode, rc.stdout), (0, "added\n"))
+        self.assertEqual(self.flags(), ["outcome: [FLAG: no SQ in BC]"])
+        run_cli(["add-flag", self.rfq, "buyer asked for a W-9"])
+        self.assertEqual(self.flags(), ["outcome: [FLAG: no SQ in BC]", "buyer asked for a W-9"])
+        rc = run_cli(["add-flag", self.rfq, "buyer asked for a W-9"])
+        self.assertEqual((rc.returncode, rc.stdout), (0, "unchanged\n"))
+        self.assertEqual(run_cli(["validate", self.rfq]).returncode, 0)
+        self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(self.rfq), "rfq-state.json")))
+
+    def test_a_new_outcome_flag_replaces_the_old_one(self):
+        self.rfq = self.copy("v2_naspo_full.md", "c")
+        run_cli(["add-flag", self.rfq, "outcome: [FLAG: no SQ in BC]"])
+        run_cli(["add-flag", self.rfq, "Outcome: [FLAG: no sent mail; ask the rep]"])
+        self.assertEqual(self.flags(), ["Outcome: [FLAG: no sent mail; ask the rep]"])
+
+    def test_refuses_without_a_flags_section(self):
+        self.rfq = self.copy("v2_naspo_full.md", "c")
+        with open(self.rfq, encoding="utf-8", newline="") as f:
+            t = f.read()
+        with open(self.rfq, "w", encoding="utf-8", newline="") as f:
+            f.write(t.replace("## Flags\n\n- none\n\n", ""))
+        rc = run_cli(["add-flag", self.rfq, "x"])
+        self.assertEqual(rc.returncode, 1)
+        self.assertIn("no ## Flags", rc.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

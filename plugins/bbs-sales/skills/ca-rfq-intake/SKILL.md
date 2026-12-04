@@ -186,14 +186,18 @@ run record on day one, not the day before the deadline.
 
 ## 5. Register it and hand off
 
-Add a row to `../quote-log.md` in the buyer folder (create from
-`references/buyer-context-template.md` if absent) so the buyer's history stays in one
-readable place. **On the connector route, skip the row and say so in the hand-off:** the
-quote-log is one shared file per buyer, the likeliest place for two reps' edits to cross,
-and it is to be rebuilt from the `RFQ.md` files (STEWARD, 2026-11-30, ruling 3). Until that
-rebuild exists, `RFQ.md` alone is the record on that route. `RFQ.md` holds the deal's deadline, stage, sent date and outcome, and
-this log is the buyer-level summary that travels with the documents. Which system is the
-record: `bbs-foundations` `references/canonical-facts.md`, "Systems of record".
+Rebuild the buyer's `quote-log.md` from the deal records; never type a row
+(STEWARD, 2026-11-30, ruling 3). On a synced folder: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/quote_log.py" build "<buyer folder>" --write`. On the connector
+route, mirror the buyer folder into an empty scratch folder (the current `quote-log.md`, and
+one subfolder per deal folder holding its `RFQ.md` when it has one), run the same command
+there, and upload `quote-log.md` only when it printed `written`, by the replace rule in step 0
+(re-read, compare with the text first read). If it differs, mirror again from scratch and
+rebuild; never edit the uploaded copy. The first rebuild moves hand-typed rows under
+`## History`, as written. A rebuild that finds the table edited by hand refuses (exit 3) and
+lists the lines: put any outcome in that deal's `RFQ.md`, move any note under `## History`,
+show the rep, and only on their word delete the table check line and rebuild. `RFQ.md` holds the deal's deadline, stage, sent date and outcome;
+the log is the buyer-level summary built from them. Which system is the record:
+`bbs-foundations` `references/canonical-facts.md`, "Systems of record".
 
 **Check the standard files on the way down.** Every level of the path you just filed into
 carries a fixed set, and nothing else is added:
@@ -205,7 +209,7 @@ carries a fixed set, and nothing else is added:
 | Buyer | `CLAUDE.md`, `quote-log.md`; `LEARNED.md` only once a rep asks Claude to remember something (`desk-remember`) |
 | Deal | `RFQ.md` (and its `rfq-state.json`), the request as received; `FILLED/` and `BC-import/` come later |
 
-Intake writes the deal's files and the buyer's quote-log row. For a `CLAUDE.md` that is
+Intake writes the deal's files and rebuilds the buyer's quote-log. For a `CLAUDE.md` that is
 missing, or a buyer `CLAUDE.md` still full of `[TBD]`, **offer** to write or fill it from what
 the request itself shows (the buyer's title, email, phone, ship-to, the vehicle they named)
 and write it only when the rep says yes; never fill a line the documents do not show. Build
@@ -235,3 +239,5 @@ deadline field ends up empty.
 - `scripts/desk_paths.py` — the deal folder name (`deal-name`) and the near-duplicate check
   on a folder listing (`check-new`), and the desk-relative path in `rfq-state.json`
   (`set-deal-path`), for the connector route where no guard hook runs.
+- `${CLAUDE_PLUGIN_ROOT}/scripts/quote_log.py` — rebuild the buyer's `quote-log.md` from the deal
+  folders' `RFQ.md` (`build`), and list the deal folders that have no record yet (`scan`).
