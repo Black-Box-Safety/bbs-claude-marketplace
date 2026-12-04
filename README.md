@@ -231,7 +231,7 @@ Managed settings ([`plugins/bbs-foundations/docs/bbs-managed-settings.json`](plu
 
 ```text
 bbs-claude-marketplace/
-├── .claude-plugin/marketplace.json     # manifest: 8 BBS plugins + 6 external (pinned)
+├── .claude-plugin/marketplace.json     # manifest: 9 BBS plugins + 7 external (pinned)
 ├── .cursor/rules/bbs-invariants.mdc    # always-on Cursor doctrine; stamp onto the desk too
 ├── README.md                           # this file
 ├── REGISTRY.md                         # every BBS repo and asset: canon, harvest, parked, archived
@@ -258,7 +258,7 @@ bbs-claude-marketplace/
 
 ## How we keep it honest
 
-- **Version policy.** Each BBS plugin carries a `version` in its `plugin.json`, and an installed machine picks up merged changes only when that version is bumped (#60). Bump it in the PR that needs to reach reps. The six externals stay pinned.
+- **Version policy.** Each BBS plugin carries a `version` in its `plugin.json`, and an installed machine picks up merged changes only when that version is bumped (#60). Bump it in the PR that needs to reach reps. The seven externals stay pinned.
 - **Registry.** [`REGISTRY.md`](REGISTRY.md) gives every repo and asset exactly one status. Change the status in the same commit as the change.
 - **Measurement.** [`docs/MEASUREMENT.md`](docs/MEASUREMENT.md). Draft-fix rate is counted from `FLAGS.md`. No baseline number is invented here.
 - **Acceptance.** A rep who is not the admin runs a real RFQ end to end, unaided. Result recorded in [`docs/acceptance/`](docs/acceptance/README.md).
