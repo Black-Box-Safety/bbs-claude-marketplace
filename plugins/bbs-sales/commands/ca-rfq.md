@@ -64,6 +64,15 @@ means Gate 0 was skipped; go back to it rather than classifying the request your
   resolved with the rep **now**, not at Gate 6. A vehicle you cannot name and a buying
   account you cannot name each change the price, not just the paperwork. Unknown is still
   unknown, and it still stops here.
+- **The vehicle is the request's, or the rep's — never a default, and never the classifier's
+  alone.** Intake runs `ca-rfq-intake/scripts/classify_vehicle.py` and writes its answer as a
+  proposal flag with the words it matched: `[FLAG: proposed <vehicle> from …: "<quote>" — rep to
+  confirm]`. Show the rep that answer and the quote, every run, and ask for a yes or the right
+  vehicle; one word is enough. Only the rep's answer clears the flag, written with their name
+  (`… ; per <rep>`). A Vehicle line that is blank, `[not recorded]` or `[FLAG: …]` reads as
+  unknown in the run record, not as competitive. On an unknown, show the buyer's last vehicles
+  in Business Central if that helps them answer. The vehicle
+  routes the request; it does not set the price method of every line (Gate 4).
 - **An open ruling stops the run.** Rulings on binding-document facts (a signer, a form
   ID, a certification checkbox, a price rule) are listed in `bbs-foundations`
   `references/canonical-facts.md`, "Rulings on binding documents", in a *Ruled* table and
@@ -120,8 +129,8 @@ part is a rep decision, never this command's.
 
 ## Gate 4 — Price
 
-Route on the vehicle and the account Gate 1 established, not on what the request looked
-like.
+Route the request on the vehicle and the account Gate 1 established, not on what the request
+looked like; price each line by its own lane, below.
 
 **On a NASPO-routed response, `naspo-quote` owns the whole back half for the Grainger lines —
 enter it here, once.** A line whose lane is sourcing (Grainger does not carry it) is not
@@ -136,13 +145,15 @@ one run, not four further invocations. It is not decomposable: handing it the ru
 later gate re-runs its earlier sections and produces two prices and two quote numbers for
 one RFQ.
 
-Otherwise:
+Otherwise, route each line, not the request: a competitive request can still carry Grainger
+lines priced from Grainger beside lines that are a bid (Parker, 2026-11-30). The vehicle never
+sets one method for every line.
 
 | Gate 1 established | Owner |
 |---|---|
 | DGS BPO | **Brenda**, under her price rule (`agents/brenda.md`) |
-| Grainger-sourceable lines | `grainger-pricing` |
-| Competitive, or lines Grainger does not carry | `bbs-sourcing` (it dispatches `supplier-scout` for items BBS has never sourced) |
+| Grainger-sourceable lines, on any vehicle | `grainger-pricing` |
+| Lines Grainger does not carry | `bbs-sourcing` (it dispatches `supplier-scout` for items BBS has never sourced) |
 | One vendor, one ask | `vendor-quote-email` |
 
 **Gates.**

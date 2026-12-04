@@ -157,6 +157,71 @@ class TestValidationAndStages(unittest.TestCase):
         self.assertEqual(rfq_record.vehicle_kind(rfq_record.parse(read_fixture("v2_bpo.md"))), "bpo")
         self.assertEqual(rfq_record.vehicle_kind(rfq_record.parse(read_fixture("v2_competitive_sourcing.md"))), "competitive")
 
+    def test_vehicle_kind_reads_the_first_words_and_never_defaults(self):
+        # Vehicle lines as reps wrote them in real deal folders, 2026-10/11.
+        cases = [
+            ("NASPO ValuePoint MRO LPA 7-25-51-02.03", "naspo"),
+            ("competitive, not NASPO", "competitive"),
+            ("Competitive \u2014 \"DVBE Option\" quotation cost table, no contract vehicle named", "competitive"),
+            ("competitive (Non-IT Goods, Fair and Reasonable). Not NASPO as written. [FLAG: rep may instead offer NASPO]", "competitive"),
+            ("quoted as NASPO MRO LPA 7-25-51-02.03 at cost; RFQ itself is competitive, SB/DVBE Option", "naspo"),
+            ("Provision Connect (legacy)", "naspo"),
+            ("DGS BPO 1-25-xx-xx", "bpo"),
+            ("[FLAG: not named in the email.] Likely NASPO ValuePoint 7-25-51-02.03. Rep to confirm.", "unknown"),
+            ("[not recorded]", "unknown"),
+            ("", "unknown"),
+            ("non-NASPO", "unknown"),
+            ("Non NASPO; informal", "unknown"),
+            ("Not a NASPO order \u2014 informal", "unknown"),
+            # Second review, 2026-12-01: hedged or two-way lines are never NASPO.
+            ("Likely NASPO", "unknown"),
+            ("NASPO? rep to confirm", "unknown"),
+            ("TBD (NASPO or competitive)", "unknown"),
+            ("BPO or NASPO", "unknown"),
+            ("NASPO not applicable", "unknown"),
+            ("NASPO: N/A", "unknown"),
+            ("Unknown - possibly NASPO", "unknown"),
+            ("Pending: NASPO", "unknown"),
+            ("Fair and Reasonable via NASPO LPA", "unknown"),
+            # The first phrase decides; the rest is the rep's reasoning.
+            ("Competitive. Basis: formal CHP Request for Quotation, no NASPO or other vehicle named. "
+             "Agency default is NASPO MRO LPA 7-25-51-02.03", "competitive"),
+            ("NASPO ValuePoint 07-25-51-02.3 (CA State Agency) \u2014 agency default; the workbook's "
+             "Contract Price column corroborates a contract buy, not a competitive bid", "naspo"),
+            ("Fair & Reasonable", "competitive"),
+            # Third review: negations and doubt a rep actually writes.
+            ("Isn't NASPO", "unknown"), ("Isn\u2019t NASPO", "unknown"), ("Wasn't NASPO", "unknown"),
+            ("Formerly NASPO", "unknown"), ("NASPO expired", "unknown"), ("NASPO cancelled", "unknown"),
+            ("NASPO declined by buyer", "unknown"), ("NASPO lapsed", "unknown"),
+            ("NASPO (assumed)", "unknown"), ("Presumably NASPO", "unknown"), ("Appears NASPO", "unknown"),
+            ("informal", "unknown"), ("Informal competitive", "competitive"),
+            ("RFQ itself is NASPO; quoted as competitive", "competitive"),
+            # Fourth review: "quoted as" inside the agency's quoted words is not the rep's override.
+            ('competitive (named in the RFQ: "items may be quoted as NASPO contract pricing"; per Kim)', "competitive"),
+            ('NASPO MRO LPA 7-25-51-02.03 (named in the RFQ: "all lines to be quoted as competitive"; per Kim)', "naspo"),
+            ('NASPO MRO LPA 7-25-51-02.03 (named in the RFQ: \u201cNASPO Contract #7-25-51-02.03\u201d; per Kim)', "naspo"),
+        ]
+        for v, want in cases:
+            self.assertEqual(rfq_record.vehicle_kind_of(v), want, v)
+
+    def test_migrate_never_fills_a_method(self):
+        # The method is per line and set by the pricing step (Parker, 2026-11-30). A v1 Vehicle
+        # line is free text, so migration leaves every Strategy cell blank, whatever it says.
+        import re
+        src = read_fixture("v1_extra_columns.md")
+        for veh in ["NASPO ValuePoint MRO LPA 7-25-51-02.03", "competitive", "DGS BPO 1-24-56-78",
+                    "Non NASPO; informal", "NASPO not applicable", "Isn\u2019t NASPO",
+                    "NASPO (assumed)", "Likely NASPO", "[FLAG: not named]"]:
+            rec, notes = rfq_record.migrate_v1(re.sub(r"\*\*Vehicle:\*\*.*", "**Vehicle:** " + veh, src, count=1))
+            got = [(r.vendor, r.strategy) for r in rec.pricing]
+            self.assertEqual(got, [("Grainger", ""), ("[sourcing]", "")], veh)
+
+    def test_unknown_vehicle_keeps_every_stage(self):
+        rec = rfq_record.parse(read_fixture("v2_naspo_full.md"))
+        rec.header["Vehicle"] = "[FLAG: not named]"
+        self.assertEqual(rfq_record.vehicle_kind(rec), "unknown")
+        self.assertIn("packet built", rfq_record.applicable_stages(rec))
+
     def test_applicable_stages_per_vehicle(self):
         naspo = rfq_record.parse(read_fixture("v2_naspo_full.md"))
         bpo = rfq_record.parse(read_fixture("v2_bpo.md"))
@@ -309,7 +374,7 @@ class TestMigrate(unittest.TestCase):
         self.assertEqual(rec.header["Stage"], "packet built")
         self.assertEqual(rfq_record.validate(rec), [])
         self.assertEqual(len(rec.pricing), 2)
-        self.assertEqual(rec.pricing[0].strategy, "NASPO at cost")
+        self.assertEqual(rec.pricing[0].strategy, "")  # migration never fills a method
         self.assertEqual(len(rec.lines), 2)
 
     def test_migrate_keeps_improvised_rows(self):
@@ -446,7 +511,7 @@ class TestMigrateAliases(unittest.TestCase):
         self.assertIn("| 1 | 6EEE6 | 1 | $10.00 | $10.00 | NASPO | 5% |", out)
         self.assertIn("## Pricing sources on file", out)  # prose-only stays as written
         self.assertEqual(len(rec.pricing), 2)
-        self.assertEqual(rec.pricing[0].strategy, "NASPO at cost")
+        self.assertEqual(rec.pricing[0].strategy, "")  # migration never fills a method
 
     def test_exact_pricing_heading_with_prose_or_other_table_is_parked(self):
         src = read_fixture("v1_extra_columns.md").replace(
