@@ -129,8 +129,8 @@ part is a rep decision, never this command's.
 
 ## Gate 4 — Price
 
-Route on the vehicle and the account Gate 1 established, not on what the request looked
-like.
+Route the request on the vehicle and the account Gate 1 established, not on what the request
+looked like; price each line by its own lane, below.
 
 **On a NASPO-routed response, `naspo-quote` owns the whole back half for the Grainger lines —
 enter it here, once.** A line whose lane is sourcing (Grainger does not carry it) is not

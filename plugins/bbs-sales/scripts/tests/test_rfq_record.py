@@ -196,6 +196,10 @@ class TestValidationAndStages(unittest.TestCase):
             ("NASPO (assumed)", "unknown"), ("Presumably NASPO", "unknown"), ("Appears NASPO", "unknown"),
             ("informal", "unknown"), ("Informal competitive", "competitive"),
             ("RFQ itself is NASPO; quoted as competitive", "competitive"),
+            # Fourth review: "quoted as" inside the agency's quoted words is not the rep's override.
+            ('competitive (named in the RFQ: "items may be quoted as NASPO contract pricing"; per Kim)', "competitive"),
+            ('NASPO MRO LPA 7-25-51-02.03 (named in the RFQ: "all lines to be quoted as competitive"; per Kim)', "naspo"),
+            ('NASPO MRO LPA 7-25-51-02.03 (named in the RFQ: \u201cNASPO Contract #7-25-51-02.03\u201d; per Kim)', "naspo"),
         ]
         for v, want in cases:
             self.assertEqual(rfq_record.vehicle_kind_of(v), want, v)

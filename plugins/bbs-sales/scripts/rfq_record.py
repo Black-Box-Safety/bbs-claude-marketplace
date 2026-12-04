@@ -392,8 +392,9 @@ def vehicle_kind_of(v):
     - The first phrase decides, up to the first comma, semicolon, parenthesis, dash or full
       stop; what follows is the rep's reasoning ("competitive, not NASPO" is competitive;
       "NASPO ... (agency default; ... not a competitive bid)" is NASPO).
-      "quoted as <vehicle>" is the rep's recorded override wherever it sits in the line
+      "quoted as <vehicle>" is the rep's recorded override wherever it sits in the rep's own words
       ("RFQ itself is NASPO; quoted as competitive" is competitive): the words after it decide.
+      Inside a quotation or parentheses it is the agency's words and is not read.
     - In that phrase, a negated vehicle ("Non NASPO", "Not a NASPO order", "NASPO not
       applicable", "Isn't NASPO", "Formerly NASPO", "NASPO expired") or two vehicles ("BPO or NASPO", "Fair and Reasonable via NASPO LPA"): unknown.
     """
@@ -403,8 +404,12 @@ def vehicle_kind_of(v):
     if _VK_HEDGE.search(v.lower()):             # before the bracket strip: "NASPO (assumed)"
         return "unknown"
     low = re.sub(r"\[[^\]]*\]", " ", v.lower())
-    quoted = re.split(r"\bquoted\s+as\s+", low)
-    low = quoted[-1]                             # the rep's recorded override wins wherever it sits
+    # The rep's recorded override ("quoted as <vehicle>") wins wherever it sits in the rep's own
+    # words; inside a quotation or a parenthesis it is the agency's words or a note, never read.
+    own = re.sub(r"\([^)]*\)", " ", re.sub(r'"[^"]*"|\u201c[^\u201d]*\u201d', " ", low))
+    override = re.split(r"\bquoted\s+as\s+", own)
+    if len(override) > 1:
+        low = override[-1]
     head = re.split(r"\s[\u2014\u2013-]+\s|[;,(\u2014]|\.(?=\s|$)", low, maxsplit=1)[0]
     if _VK_NEG.search(head):
         return "unknown"

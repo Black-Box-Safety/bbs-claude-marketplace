@@ -388,9 +388,9 @@ def self_test():
 def main(argv):
     if argv[1:] == ["--self-test"]:
         return self_test()
-    if len(argv) < 2:
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
-        return 2
+        return 2 if len(argv) < 2 else 0
     text = "\n".join(sys.stdin.read() if p == "-" else open(p, encoding="utf-8", errors="replace").read()
                      for p in argv[1:])
     print(json.dumps(classify(text), indent=2))

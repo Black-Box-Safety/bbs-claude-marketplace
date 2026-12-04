@@ -190,6 +190,8 @@ Contract #7-25-51-02.03" — rep to confirm]`. A flagged Vehicle line reads as u
 later step, so nothing is priced or routed on it until the rep says yes; the rep's yes rewrites
 it to `NASPO MRO LPA 7-25-51-02.03 (named in the RFQ: "NASPO Contract #7-25-51-02.03"; per
 <rep>)`. No word list knows every way a buyer says "not this one", so the rep holds the zero.
+Keep doubt words out of the confirmed line, quote included ("if", "pending", "?", "confirmed
+by"): any of them makes the line read unknown again and Gate 1 asks the rep a second time.
 
 The vehicle is the request's: it decides the forms, whether the DVBE incentive applies, and
 that a DGS BPO goes to Brenda. **It does not set one pricing method for every line.** Each
