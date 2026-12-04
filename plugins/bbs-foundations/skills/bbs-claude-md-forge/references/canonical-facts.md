@@ -144,8 +144,19 @@ to fulfill unless BBS is a named reseller.
 | Grainger pricing | **Grainger MCP** — per buying account. The `b2b.blackboxsafety.com` punch-out it replaced is retired | Never the open web; never from memory. Whether a Grainger line is sold at cost depends on the channel — "Grainger sell rule, by channel" below is the one home |
 | RFQ working state, sent and outcome included, for every desk with a profile: California state and Bechtel Sentinel (D10.5) today, other desks as they join bbs-sales `references/desks.json` | **Deal folders** (`RFQ.md`, the desk's `quote-log.md`); `RFQ.md` is written only through `rfq_record.py`. Sentinel RFQs from before 2026-11-16 keep their README status log, and Sentinel's `learning/quote-log.md` is hand-kept (R-S4, D10.5) | Ruled 2026-11-12 for California state; extended to every profiled desk 2026-11-16 (STEWARD: "Folders are the RFQ working record for every customer"). Where reps already keep `bbs_rfqs` (California state today) the Sales CRM stays a cross-check and the count source until that desk's switch; desks with no `bbs_rfqs` history are folder-only |
 | Outreach and pre-RFQ pipeline | Dynamics 365 Sales | RFQ working state leaves Dynamics for each profiled desk at that desk's parity switch (ruled 2026-11-16) |
-| Storefront | Shopify `bbs-supabase-test.myshopify.com`, theme "BBS — Field Manual" | Verify the live theme id with `shopify theme list` before pushing |
+| Storefront | Shopify `bbs-supabase-test.myshopify.com`, "Field Manual" design | The live theme is the one Shopify reports with role `MAIN`: read it with the Shopify connector's `graphql_query` (`themes { id name role }`) before any theme work, never from a remembered id or name |
 | BBS form values (FEIN, permit, certs) | `plugins/bbs-sales/references/vendor_profile.json` | Skills resolve it as `${CLAUDE_PLUGIN_ROOT}/references/vendor_profile.json` and never re-key it |
+
+**How a session reaches the catalog, the storefront and the crawler — connectors in every case
+we can** (Parker, in session, 2026-12-03; recorded in the marketplace repo's rulings register).
+Supabase, Shopify
+and Firecrawl are reached through their connectors: `execute_sql` and `apply_migration` for the
+catalog, `graphql_query` / `graphql_mutation` and `theme_bash` / `theme_screenshot` /
+`theme_commit` / `theme_publish` for the storefront, `firecrawl_scrape` for pages. In a cloud
+session a skill never reads, looks for or asks for a Supabase service key, a Shopify token or a
+Firecrawl key. What a connector cannot do (bulk ETL through supabase-py, the Shopify CLI, edge-function
+calls from the roll drivers) runs on a machine with the `bbs-database` or `bbs-shopify` clone and
+its local credentials, and each skill labels those steps local-only.
 
 ### Grainger sell rule, by channel
 
@@ -316,8 +327,8 @@ Archivo, JetBrains Mono. Quote SLA 48 hours. CA sales tax ~7.75%, F.O.B. Destina
 | MRO LPA `7-25-51-02.03` (96 places) vs `-52-` (10 places) | `-51-`. Fix `bbs-agent` |
 | "CA SB & DVBE … 5% SB preference" (`ca-quote-hub`, signature block) vs "NOT SB-certified" (`bbs-shopify` canonical facts, storefront doctrine) | ~~2026-09-02: SB/DVBE is correct, claim the §1204 preference; fix the `bbs-shopify` line~~ — **superseded 2026-09-22.** Parker ruled in session that OSDS 2009473 is **DVBE only** and BBS is **not** SB in California, having passed the state SB revenue threshold. So: no §1204 preference on CA bids; §1202 DVBE incentive unchanged; the `bbs-shopify` line was right about California and stays. BBS *is* small business federally — see "Small-business status is channel-dependent" above, which is the home of this fact |
 | HQ "San Diego" vs "El Cajon" | El Cajon |
-| Theme "BBS — Field Manual" vs "Copy of BBS — Field Manual" id `160937935099` | The id wins; check `shopify theme list` |
-| Shopify `--only`: "always" vs "never for new files" | Both true: `--only` for edits, full push when adding files, always from `theme/` |
+| Theme "BBS — Field Manual" vs "Copy of BBS — Field Manual" id `160937935099` | ~~The id wins~~ — **neither, checked 2026-12-03.** The Shopify Admin API reported both as unpublished and "PRIMARY BBS Working Draft" (`187874771195`) as `MAIN`. Resolved 2026-12-03 from the Admin API: the live theme is read each time (Storefront row above), never remembered |
+| Shopify `--only`: "always" vs "never for new files" | Both true, for the Shopify CLI on a desktop: `--only` for edits, full push when adding files, always from `theme/`. A cloud session does not use the CLI; it edits through the connector's theme tools |
 | Line caps "~120" vs "~200" | 150, hard |
 | Same skill, two names (`bbs-price-list-cleaner` / `price-list-cleaner`; two different `ca-rfq-intake`) | One name per behaviour. Two skills with one name is worse than a missing skill: it fails silently with a plausible answer |
 | Two things named `bbs-ops`: the org repo `Black-Box-Safety/bbs-ops` and the website plugin | Resolved 2026-09-02: the plugin is now `bbs-website` (install `bbs-website@bbs-claude-marketplace`); `bbs-ops` names only the repo |

@@ -15,6 +15,23 @@ below runs from that clone's root; `$BBS_DATABASE` stands for it. Ask the rep fo
 the path once if it isn't obvious from the working directory.
 **Python venv:** `./venv/bin/python` (has `supabase`, `pandas`, `openpyxl`, `python-dotenv` installed)
 
+### Where each stage runs
+- **Local-only — the load scripts** (`etl/import.py` in Stages 2–3, `etl/detect_families.py` in
+  Stage 4, `etl/scrape_images.py` and `etl/enrich_manufacturer_descriptions.py` in Stage 5). They
+  write through supabase-py with the service key from the clone's `.env` (Claude never opens it),
+  and they move thousands of rows: `products` holds about 22k and `shopify_sync_queue` about 80k.
+  That is bulk ETL the Supabase connector is not built for (`execute_sql` takes one SQL string per
+  call, about 2 MB at most, and the staging, diff and supersede logic lives in `import.py`). They
+  run on a machine with the clone, never in a cloud session, and Claude never reads or asks for the
+  service key in one.
+- **Any session, cloud included — through connectors:** Stage 1 (cleaning the file), every
+  verification query below with the Supabase connector's `execute_sql` (project
+  `oaqkueputgaweojcpaim`), adding a brand-new manufacturer row, and a single manufacturer's brand
+  overview (Stage 5, "Manufacturer enrichment"). A write through `execute_sql` is shown first and
+  waits for a yes.
+- In a cloud session, prepare the cleaned CSV and the checks, then hand Stages 2–5 to a person at
+  the machine with the clone.
+
 ---
 
 ## Overview: the 5-stage pipeline
@@ -67,7 +84,7 @@ Uniforms and Apparel, Other
 
 ---
 
-## Stage 2 — Validate and preview the diff
+## Stage 2 — Validate and preview the diff (local-only)
 
 Run the import script in **preview mode** (no `--commit` flag):
 
@@ -112,7 +129,7 @@ Bootstrap mode allows `cost = 0` and creates `product_prices` rows with `pricing
 
 ---
 
-## Stage 3 — Commit
+## Stage 3 — Commit (local-only)
 
 After confirming the diff looks correct, add `--commit`:
 
@@ -134,7 +151,7 @@ python etl/import.py \
 - Supersedes the prior active import for this manufacturer
 - Sets the new import to `status = active`
 
-**After commit, verify row counts in Supabase:**
+**After commit, verify row counts in Supabase** (`execute_sql`, from any session):
 
 ```sql
 -- Product count for this manufacturer
@@ -160,7 +177,7 @@ Move the CSV to `templates/imports/imported/` after a successful commit.
 
 ---
 
-## Stage 4 — Detect product families
+## Stage 4 — Detect product families (local-only)
 
 Product families group size/color/fit variants of the same base product under one card. Run after every new manufacturer import:
 
@@ -195,6 +212,7 @@ After products are in the database, they need images and descriptions for the Sh
 
 ### Check current coverage first
 
+Through `execute_sql`:
 ```sql
 SELECT 
   COUNT(*) AS total_active,
@@ -206,7 +224,7 @@ JOIN manufacturers m ON m.id = p.manufacturer_id
 WHERE m.slug = '{slug}' AND p.is_active = true;
 ```
 
-### Scraping path by manufacturer type
+### Scraping path by manufacturer type (local-only scripts)
 
 **Shopify storefronts** (most tactical brands): use the `shopify` strategy in `etl/scrape_images.py`. Add an entry to `MANUFACTURERS` in that file:
 ```python
@@ -217,7 +235,7 @@ Then run:
 MFG_FILTER={slug} ./venv/bin/python etl/scrape_images.py
 ```
 
-**WooCommerce/WordPress sites**: use the `sitemap` or `firecrawl` strategy. Check whether the manufacturer has a product sitemap at `/product-sitemap.xml` first.
+**WooCommerce/WordPress sites**: use the `sitemap` or `firecrawl` strategy in the same script. Check whether the manufacturer has a product sitemap at `/product-sitemap.xml` first. To look at one product page from any session, read it with the Firecrawl connector's `firecrawl_scrape` instead; the script is the bulk path.
 
 **Manufacturers with local asset bundles** (e.g., image zip from the manufacturer): create a dedicated import script following the pattern in `etl/import_damascus.py` or `etl/import_avon_marketing.py`.
 
@@ -225,7 +243,11 @@ MFG_FILTER={slug} ./venv/bin/python etl/scrape_images.py
 
 ### Manufacturer enrichment (brand descriptions, logos)
 
-For new manufacturers, also run the enrichment script to populate `manufacturers.description`, `manufacturers.tagline`, and `manufacturers.logo_url`:
+For new manufacturers, populate `manufacturers.description`, `manufacturers.tagline`, and `manufacturers.logo_url`.
+
+**Any session, through connectors (one manufacturer):** read the manufacturer's homepage and about page with `firecrawl_scrape`, write the 2–3 sentence overview and tagline from what those pages say (nothing invented; a fact the pages do not state stays out), take `logo_url` only from a URL the scrape returned, and write the row with `execute_sql` after showing the `UPDATE`. This path does not touch `assets/manufacturer_logos/manufacturer_descriptions.json` in the clone; say so in the handoff.
+
+**Local machine only (one or many):**
 
 ```bash
 ./venv/bin/python etl/enrich_manufacturer_descriptions.py --only "{Manufacturer Name}"
@@ -237,7 +259,7 @@ This uses Firecrawl + Claude to scrape the manufacturer's website and generate a
 
 ## Adding a brand-new manufacturer
 
-If the manufacturer slug doesn't exist in the `manufacturers` table yet, add it before running the import:
+If the manufacturer slug doesn't exist in the `manufacturers` table yet, add it before running the import (through `execute_sql`, after showing the statement):
 
 ```sql
 INSERT INTO manufacturers (name, slug, mfg_code, bc_vendor_no, website)

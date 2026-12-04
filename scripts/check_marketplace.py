@@ -700,9 +700,15 @@ EXTERNAL_SYSTEMS = {
     },
     "shopify": {
         "kind": "mcp", "canon": "Shopify",
+        # The four theme tools are how a session edits, checks, saves and publishes a
+        # theme since Parker's "connectors in every case we can" (2026-12-03), in place
+        # of `shopify theme push`. Tool names, written out, as for Business Central:
+        # each is one exact name the connector lists, and nothing else in the tree
+        # spells them.
         "signals": [r"\bShopify MCP\b",
                     r"\bSHOPIFY_(?:ADMIN_API_TOKEN|STORE_DOMAIN)\b",
-                    r"\bgraphql_(?:query|mutation|schema)\b"],
+                    r"\bgraphql_(?:query|mutation|schema)\b",
+                    r"\btheme_(?:bash|commit|publish|screenshot)\b"],
     },
     "microsoft-365": {
         "kind": "connector", "canon": "SharePoint",

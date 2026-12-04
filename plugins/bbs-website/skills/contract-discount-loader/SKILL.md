@@ -8,9 +8,21 @@ requires: [supabase, python3]
 # BBS Contract Discount Loader
 
 **Location:** this skill operates inside the bbs-database repo (locate it via `site-wiring-map`; do
-not assume an absolute path) — the loader, migrations, and `.env` all live there. Start by changing
-into that repo's root so the relative paths below resolve, regardless of where the session was
-launched.
+not assume an absolute path) — the loader, the migration files and the tests live there. Start by
+changing into that repo's root so the relative paths below resolve, regardless of where the session
+was launched.
+
+**Where each step runs.**
+- **Local-only — the loader** (step "The loader", and the load in step 4). It writes through
+  supabase-py with the service key from the clone's `.env`, so it runs on a machine with that
+  clone, never in a cloud session, and Claude never reads or asks for that key in one. Do not
+  stand in for the loader with hand-written `INSERT`s either: the format normalisation, brand
+  aliases and max-discount collapse are tested in the loader, not in SQL.
+- **Any session, cloud included:** reading the discount file (step 1), and, through the Supabase
+  connector (project `oaqkueputgaweojcpaim`), checking brands against `manufacturers` (step 2),
+  creating missing manufacturers (step 3) and every verification query (step 4) with
+  `execute_sql`, and the view migration (step 5) with `apply_migration`. A write through either
+  tool is shown first and waits for a yes.
 
 You are loading a contract's pricing into the BBS product database. The common contract shape
 at BBS is **a discount off MSRP, set per manufacturer** (cooperative/GPO vehicles like NPPGov,
@@ -50,8 +62,9 @@ python etl/import_contract_pricing.py \
   --contract-number <NUMBER> --contract-name "<Name>"
 ```
 
-Credentials come from `.env` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`) — these reach data tables
-via PostgREST. DDL (the view migration) does **not** go through them; see step 5.
+Local machine only: the script reads the database URL and service key from the clone's `.env`
+(Claude never opens it) and reaches the data tables via PostgREST. DDL (the view migration) does
+**not** go through it; see step 5.
 
 ## Workflow
 
@@ -79,14 +92,15 @@ unmatched list before considering the load done.
 ### 3. Create missing manufacturers
 Brands on the contract but absent from `manufacturers` must be created first (a pricing rule
 FK-references a manufacturer). Note: a brand at **0% is still on-contract** (eligible, sold at
-MSRP) — distinct from non-contracted — so create those too. Dispatch a **subagent** to create the
-rows idempotently (skip-by-name, resolve `slug`/`mfg_code` collisions, `mfg_code` ≤5 chars,
+MSRP) — distinct from non-contracted — so create those too. Create the rows with `execute_sql`
+(or dispatch a **subagent** to do it) idempotently (skip-by-name, resolve `slug`/`mfg_code` collisions, `mfg_code` ≤5 chars,
 `is_active=true`); see the pattern already used for the NPPGov load. Then re-run the loader so the
 new brands resolve.
 
 ### 4. Load and verify
-Run the loader (step "The loader"). Then **run it a second time** — a clean re-run reports
-`0 inserted, N updated`, proving idempotency. Verify eligibility against the live view:
+Run the loader (step "The loader", local-only). Then **run it a second time** — a clean re-run
+reports `0 inserted, N updated`, proving idempotency. Verify eligibility against the live view with
+`execute_sql`, from any session:
 - A contracted manufacturer's product → a discounted `contract_price`, `price_source` like
   `mfg_rule`, `is_eligible=true`. Spot-check the math (`msrp * (1 - discount)`).
 - A non-contracted manufacturer's product → `contract_price=NULL`, `price_source='unpriced'`,
@@ -96,15 +110,19 @@ Run the loader (step "The loader"). Then **run it a second time** — a clean re
 The `is_eligible` column lives in migration `018_contract_eligibility.sql`. The contract is
 **functional without it** (eligibility is derivable from `price_source='unpriced'`), so don't
 block the load on it. To apply it:
-- `python db/run_migrations.py` needs `SUPABASE_DB_PASSWORD` (Supabase Dashboard → Settings →
-  Database). If you don't have it, the **SQL Editor** is the fast path: paste the migration's
-  `CREATE OR REPLACE VIEW …` and run.
+- **Through the connector (any session):** `apply_migration` with the migration's
+  `CREATE OR REPLACE VIEW …` as the query and the file's name (`018_contract_eligibility`) as the
+  name. Show the SQL and wait for a yes before it runs. The repo's migration file stays the
+  record.
+- **Local alternatives:** `python db/run_migrations.py` on a machine with the clone (it needs the
+  database password, which lives only there), or a person pasting the same SQL into the Supabase
+  **SQL Editor**.
 - **Gotchas seen in production:**
   - *"table name specified more than once" (42712)* = the SQL Editor still had previous text;
     select-all, clear, paste once.
   - *"cannot drop columns from view" (42P16)* = the live view has drifted from the migration
     (hand-added columns not in git — happens often here). `CREATE OR REPLACE` may only **append**
-    columns, never drop/reorder. Query the live column set
+    columns, never drop/reorder. Query the live column set with `execute_sql`
     (`select * from product_contract_prices limit 1`), make the new definition a superset in the
     same order, append the new column last, and update the migration file to match reality.
 
