@@ -2,7 +2,7 @@
   <img src="https://img.shields.io/badge/company-Black%20Box%20Safety%2C%20Inc.-051c2c" alt="Black Box Safety, Inc.">
   <img src="https://img.shields.io/badge/certs-channel%20split%20%C2%B7%20see%20canonical--facts-b19800" alt="Certification language follows the channel; the numbers live in canonical-facts">
   <img src="https://img.shields.io/badge/runs%20in-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20VS%20Code%20%C2%B7%20Desktop-6E56CF" alt="Runs in Claude Code CLI, Cursor, VS Code, and Desktop">
-  <img src="https://img.shields.io/badge/plugins-9%20BBS%20%2B%206%20pinned-2dd4bf" alt="Nine BBS plugins plus six pinned external">
+  <img src="https://img.shields.io/badge/plugins-9%20BBS%20%2B%207%20pinned-2dd4bf" alt="Nine BBS plugins plus seven pinned external">
 </p>
 
 # Black Box Safety — Claude Marketplace
@@ -115,6 +115,7 @@ These ship with the eight BBS plugins, except where a row says maintainer-tier. 
 | `document-skills` | Anthropic's Word, PDF, and Excel skills. |
 | `caveman` | Terse mode. Off until someone asks. Managed settings keep it off; a person turns it on for a session. |
 | `taste-skill` | Maintainer-tier, not a rep default: art direction for web pages and app screens. The setup scripts skip it; Parker installs it by hand. See [`docs/COMMONS.md`](docs/COMMONS.md). |
+| `dashboard-design` | Maintainer-tier, not a rep default: design rules for analytics and KPI dashboards. The setup scripts skip it; Parker installs it by hand. See [`docs/COMMONS.md`](docs/COMMONS.md). |
 
 Commons detail: [`docs/COMMONS.md`](docs/COMMONS.md).
 

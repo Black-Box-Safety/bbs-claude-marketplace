@@ -207,6 +207,28 @@
         "maintainer"
       ],
       "category": "commons"
+    },
+    {
+      "name": "dashboard-design",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/abdiraimov-otabek/dashboard-design-skill.git",
+        "ref": "v2.3.1",
+        "sha": "2bbb2b55fbee7e26cff74595b575af41e005b9f8"
+      },
+      "description": "Commons, maintainer-tier (not a rep default): design rules for analytics and KPI dashboards: KPI cards, comparison periods, ranked breakdowns, heatmaps, empty states, phone layouts and a screenshot QA pass. One skill, dashboard-design; no hooks, commands or agents. Designer-aimed, and it overlaps taste-skill, impeccable and frontend-design, so it is not for the rep fleet. Its SKILL.md appends an author sponsor sign-off with referral links after finished work; ask once to drop it. The bbs-shopify Field Manual wins any conflict. The maintainer keyword makes the setup scripts skip it; Parker installs it by hand. Pin, release model, cadence and provenance: docs/COMMONS.md.",
+      "version": "2.3.1",
+      "author": {
+        "name": "Otabek Abdiraimov"
+      },
+      "keywords": [
+        "commons",
+        "dashboard",
+        "design",
+        "external",
+        "maintainer"
+      ],
+      "category": "commons"
     }
   ]
 }
