@@ -8,7 +8,7 @@ description: >-
   left, send to the new buyer", "they changed how they want certs", or asks what Claude
   remembers about a buyer or to see the notes for a folder. It writes one dated line with
   the rep's name in the right folder of the quote desk and says where it went. Do NOT use it
-  to log a new RFQ (ca-rfq-intake), to record a quote's outcome (the buyer's quote-log), to
+  to log a new RFQ (ca-rfq-intake), to record a quote's outcome (the deal's RFQ.md), to
   store a price, account number, certification or contract fact (those stay in Business
   Central, the Grainger connector and the vendor profile), or for body armor, CSU or UC
   customers, which are outside this desk.

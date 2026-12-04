@@ -1402,7 +1402,8 @@ Write it up with evidence and move to the next slice. Do not idle.
      institution or agency folder only when the rep approves it by name.
   3. `quote-log.md` becomes generated from the buyer's `RFQ.md` files, with hand-typed rows kept
      under a History heading. Narrows sync slice 4 of the 2026-11-12 design from patching a row
-     to rebuilding the table. Not built yet.
+     to rebuilding the table. Built 2026-12-01 as `bbs-sales/scripts/quote_log.py` (Parker,
+     "yes", 2026-12-01, approving the three follow-ups).
   4. A weekday 7 AM Pacific routine refreshes the CA State Quote Desk's folder data once the
      quote-log rebuild exists. Not created yet.
   5. Each folder level carries a fixed set of files and no new kinds (agency and institution

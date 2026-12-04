@@ -286,7 +286,7 @@ def first_write(h, desks):
 
     out = [f"BUYER DESK -- first write in {deal} for {rel} (once per session). Keep this buyer's files current in {buyer_dir}:",
            "  CLAUDE.md -- how they buy, what we learned (add a line only when something surprised you)",
-           "  quote-log.md -- one row per request; set the Outcome when you learn it",
+           "  quote-log.md -- rebuilt from each deal's RFQ.md by scripts/quote_log.py; record outcomes in RFQ.md",
            "  FLAGS.md -- one entry for anything that went wrong, caught before send or not"]
     missing = [f for f in BUYER_FILES if not os.path.isfile(os.path.join(buyer_dir, f))]
     if missing:
