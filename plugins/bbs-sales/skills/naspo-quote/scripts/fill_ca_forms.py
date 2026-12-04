@@ -794,17 +794,23 @@ def open_pdf(path):
     return fitz.open(stream=data, filetype="pdf")
 
 
-def _replace(src, dst):
+def _waiting_out_a_lock(step, dst):
+    """Run step() until it gets past a brief Windows lock, then STOP naming dst.
+    Only PermissionError is waited out: a missing folder or a full disk is not
+    a lock, and fails at once."""
     for attempt in range(1, REPLACE_ATTEMPTS + 1):
         try:
-            os.replace(src, dst)
-            return
+            return step()
         except PermissionError as e:
             if attempt == REPLACE_ATTEMPTS:
                 sys.exit(f"STOP: could not write {dst} ({e}). Another program has it "
                          f"open: close it in any PDF viewer or browser tab, let OneDrive "
                          f"finish syncing, and run again. Nothing was written there.")
             time.sleep(REPLACE_BACKOFF_S * attempt)
+
+
+def _replace(src, dst):
+    _waiting_out_a_lock(lambda: os.replace(src, dst), dst)
 
 
 def discard(path):
@@ -821,11 +827,14 @@ def discard(path):
 
 def write_pdf(path, data):
     """Put a finished PDF (bytes) at path in one step. A half-written file never
-    sits under the final name, and an old copy is replaced only by a whole one."""
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    sits under the final name, and an old copy is replaced only by a whole one.
+
+    It creates no folder: a caller that means to make one does so itself (the
+    NASPO filler's main() and Packet C do). A mistyped Packet B output path must
+    fail, not quietly grow a new folder that holds the binding packet."""
     tmp = path + ".tmp"
     try:
-        with open(tmp, "wb") as f:
+        with _waiting_out_a_lock(lambda: open(tmp, "wb"), path) as f:
             f.write(data)
         _replace(tmp, path)
     finally:
@@ -1056,6 +1065,7 @@ def fill_form(spec, sig_paths, src_dir, out_dir, master_root=None, ctx=None):
                              f"field {name!r} not found")
 
     out = os.path.join(out_dir, spec["out"])
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     data = doc.tobytes()
     doc.close()
     write_pdf(out, data)
@@ -1095,6 +1105,7 @@ def main():
         os.makedirs(out_dir, exist_ok=True)
         for form in spec["forms"]:
             dest = os.path.join(out_dir, form["out"])
+            os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
             with open(os.path.join(staging, form["out"]), "rb") as f:
                 write_pdf(dest, f.read())
             print("wrote", dest)

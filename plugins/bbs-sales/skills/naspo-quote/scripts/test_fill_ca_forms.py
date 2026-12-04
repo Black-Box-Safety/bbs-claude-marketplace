@@ -15,6 +15,7 @@ stamps. That covers the control flow, not PyMuPDF's drawing.
 
 Stdlib only, no pytest, so it runs wherever the plugin is installed.
 """
+import builtins
 import contextlib
 import io
 import json
@@ -921,6 +922,7 @@ def _patched(obj, name, value):
 def test_write_pdf_puts_the_whole_file_in_place_and_leaves_no_scratch():
     with tempfile.TemporaryDirectory() as d:
         dest = os.path.join(d, "deal", "packet.pdf")
+        os.makedirs(os.path.dirname(dest))
         fill_ca_forms.write_pdf(dest, b"%PDF-one")
         fill_ca_forms.write_pdf(dest, b"%PDF-two")  # over an existing copy
         with open(dest, "rb") as fh:
@@ -967,6 +969,68 @@ def test_write_pdf_stops_and_names_the_file_when_the_lock_never_clears():
         with open(dest, "rb") as fh:
             assert fh.read() == b"%PDF-earlier", "a failed write must not touch the old copy"
         assert os.listdir(d) == ["packet.pdf"], "the scratch copy must be cleaned up"
+
+
+def test_write_pdf_makes_no_folder():
+    # Folder creation is the caller's (the NASPO main() and Packet C make theirs).
+    # A mistyped Packet B path must fail, not grow a folder holding the packet.
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "typo", "packet.pdf")
+        try:
+            fill_ca_forms.write_pdf(dest, b"%PDF")
+        except FileNotFoundError:
+            pass
+        else:
+            raise AssertionError("write_pdf wrote into a folder that did not exist")
+        assert os.listdir(d) == [], os.listdir(d)
+
+
+def _locked_scratch_open(times):
+    """open() as Windows behaves while a virus scan or OneDrive holds the scratch
+    path: the first `times` opens for writing it refuse."""
+    real, calls = open, []
+
+    def fake(path, mode="r", *args, **kw):
+        if str(path).endswith(".tmp") and "w" in mode:
+            calls.append(path)
+            if times is None or len(calls) <= times:
+                raise PermissionError(13, "Access is denied")
+        return real(path, mode, *args, **kw)
+    return fake, calls
+
+
+def test_write_pdf_waits_out_a_lock_on_the_scratch_file():
+    fake, calls = _locked_scratch_open(2)
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "packet.pdf")
+        with _patched(builtins, "open", fake), \
+                _patched(fill_ca_forms.time, "sleep", lambda s: None):
+            fill_ca_forms.write_pdf(dest, b"%PDF")
+        assert len(calls) == 3, calls
+        with open(dest, "rb") as fh:
+            assert fh.read() == b"%PDF"
+        assert os.listdir(d) == ["packet.pdf"], os.listdir(d)
+
+
+def test_write_pdf_stops_and_names_the_file_when_the_scratch_lock_never_clears():
+    fake, calls = _locked_scratch_open(None)
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "packet.pdf")
+        with open(dest, "wb") as fh:
+            fh.write(b"%PDF-earlier")
+        with _patched(builtins, "open", fake), \
+                _patched(fill_ca_forms.time, "sleep", lambda s: None):
+            try:
+                fill_ca_forms.write_pdf(dest, b"%PDF-new")
+            except SystemExit as e:
+                msg = str(e.code)
+            else:
+                raise AssertionError("a lock that never clears must stop the run")
+        assert len(calls) == fill_ca_forms.REPLACE_ATTEMPTS, calls
+        assert msg.startswith("STOP:") and dest in msg and "Nothing was written" in msg, msg
+        with open(dest, "rb") as fh:
+            assert fh.read() == b"%PDF-earlier", "a failed write must not touch the old copy"
+        assert os.listdir(d) == ["packet.pdf"], os.listdir(d)
 
 
 def test_a_scratch_file_that_cannot_be_deleted_never_hides_the_real_error():

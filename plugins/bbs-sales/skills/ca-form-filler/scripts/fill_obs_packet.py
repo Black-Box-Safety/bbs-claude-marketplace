@@ -990,6 +990,18 @@ def main():
         sys.exit(1)
     blank_pdf, inputs_path, output_pdf = sys.argv[1], sys.argv[2], sys.argv[3]
 
+    # The verified PyMuPDF window lives once, in the engine (PYMUPDF_SPEC there);
+    # outside it the packet looks filled and is wrong, so stop before anything.
+    problem = _signing().pymupdf_problem(_signing().fitz)
+    if problem:
+        sys.exit(f"STOP: {problem}")
+    # A mistyped deal folder must stop the run, not grow a new folder that then
+    # holds the signed packet where nobody looks for it.
+    out_dir = os.path.dirname(os.path.abspath(output_pdf))
+    if not os.path.isdir(out_dir):
+        sys.exit(f"STOP: the output folder {out_dir} does not exist. Check the path "
+                 f"to the deal folder and run again. No packet written.")
+
     profile = load_profile()
     inp = _signing().read_json(inputs_path)
 
