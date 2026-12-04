@@ -18,6 +18,11 @@ is written.
       the deal date, and the first problem for a broken record. The folders marked "none"
       are the ones a back-fill must give an RFQ.md.
 
+Everything between the title and "## History" is the script's. A table check line
+fingerprints it, and a rebuild that finds it changed by hand refuses (exit 3) and lists
+the lines, rather than drop what a person typed. Once the change is in the deal's RFQ.md
+or moved under History, deleting the check line lets the next rebuild through.
+
 Through the connector there is no folder on disk: mirror the buyer folder into an empty
 scratch folder first (the existing quote-log.md, and one subfolder per deal holding its
 RFQ.md when it has one), run this there, then upload quote-log.md the way ca-rfq-intake
@@ -26,12 +31,13 @@ says: re-read, compare with the text first read, replace only if it has not move
 Each row: Date (Received, else the logged date, else the date in the folder name) | Item
 (from the RFQ.md title) | Quote # (BC quote, else the Provision Connect quote) | Vehicle |
 Value (Sell x Qty over every line still being quoted, only when each has both; BC's sales
-quote total is the record) | Outcome (the outcome row's evidence, "sent", or "open - <stage>")
-| Deal (the folder name, the join key). Outcome sits in the sixth column, where the
+quote total is the record) | Outcome (the outcome row's evidence, "sent", or "open - <stage>",
+followed by the deal's "- outcome: [FLAG: why]" entry under ## Flags when it has one) | Deal (the folder name, the join key). Outcome sits in the sixth column, where the
 desk-context hook reads it for close-out. Stdlib only.
 """
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -43,6 +49,12 @@ if _HERE not in sys.path:
 import rfq_record as rr  # noqa: E402
 
 MARK = "<!-- quote-log: rebuilt from each deal's RFQ.md by quote_log.py; change the RFQ.md, not this table -->"
+# The fingerprint of everything between the title and "## History" as last written. A
+# rebuild that finds it no longer matches refuses, because rewriting would silently drop
+# whatever a person typed there (AGENTS.md, invariant 4).
+CHECK = "<!-- quote-log table check: %s -->"
+_CHECK_RE = re.compile(r"^<!-- quote-log table check: ([0-9a-f]+) -->$")
+NO_RECORDS = "[FLAG: no deal folder here has an RFQ.md yet]"
 HISTORY = "## History"
 HEADER = "| Date | Item | Quote # | Vehicle | Value | Outcome | Deal |"
 SEP = "|---|---|---|---|---|---|---|"
@@ -53,6 +65,15 @@ _DATE_FIRST = re.compile(r"^\s*(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?!\d)")
 _DATE_LAST = re.compile(r"(?:^|[ _-])(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})\s*$")
 _DATE_ISO = re.compile(r"(?:^|[ _-])(\d{4})-(\d{2})-(\d{2})\s*$")
 _TITLE_DATE = re.compile(r",\s*\d{1,2}\.\d{1,2}\.\d{2,4}\s*(\(.*\))?\s*$")
+_OUTCOME_FLAG = re.compile(r"^outcome\s*:\s*(.+)$", re.I)
+
+
+class EditedLog(Exception):
+    """quote-log.md was changed by hand outside ## History since it was last rebuilt."""
+
+    def __init__(self, lines):
+        super().__init__("quote-log.md was edited outside ## History")
+        self.lines = lines
 
 
 def _ymd(y, m, d):
@@ -154,9 +175,11 @@ def _outcome(rec):
     if stage == "outcome":
         row = next(r for r in rec.status if r.stage == "outcome")
         return row.evidence.strip()
-    if stage == "sent":
-        return "sent"
-    return "open - %s" % stage
+    text = "sent" if stage == "sent" else "open - %s" % stage
+    # An outcome that cannot be sourced yet is written in the deal's ## Flags as
+    # "- outcome: [FLAG: why]" and shown here, so close-out stops re-listing it.
+    flag = next((m.group(1).strip() for m in map(_OUTCOME_FLAG.match, rr._flags(rec)) if m), None)
+    return "%s - %s" % (text, flag) if flag else text
 
 
 def row_for(info):
@@ -168,17 +191,32 @@ def row_for(info):
         cells = [_short(info["date"]) if info["date"] else "[FLAG: no date in RFQ.md or folder name]",
                  _item(rec, info["folder"]), _quote_no(rec), VEHICLE[rr.vehicle_kind(rec)],
                  _value(rec), _outcome(rec), info["folder"]]
-    return "| " + " | ".join(rr._esc_cell(c) for c in cells) + " |"
+    # A "|" inside a cell would shift the Outcome column for the desk-context hook, which
+    # splits on every pipe, so it is written as "/".
+    return "| " + " | ".join(rr._esc_cell(c.replace("|", "/")) for c in cells) + " |"
+
+
+def _fingerprint(body_lines):
+    text = "\n".join(l.rstrip() for l in body_lines if not _CHECK_RE.match(l.strip())).strip()
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
 
 
 def _split_existing(text):
-    """(title line or None, history block or "") from the current quote-log.md text."""
-    lines = text.splitlines()
+    """(title line or None, history block or "") from the current quote-log.md text.
+
+    Raises EditedLog when a rebuilt file was changed between its title and ## History."""
+    lines = text.lstrip("\ufeff").splitlines()
     ti = next((i for i, l in enumerate(lines) if l.startswith("# ")), None)
     title = lines[ti] if ti is not None else None
     if MARK in text:
-        hi = next((i for i, l in enumerate(lines) if l.strip() == HISTORY), None)
-        return title, "\n".join(lines[hi:]).rstrip() if hi is not None else ""
+        hi = next((i for i, l in enumerate(lines) if l.strip() == HISTORY), len(lines))
+        body = lines[(ti + 1 if ti is not None else 0):hi]
+        check = next((m.group(1) for m in map(_CHECK_RE.match, (l.strip() for l in body)) if m), None)
+        # No check line: a person removed it on purpose to accept the rebuild (see main).
+        if check is not None and check != _fingerprint(body):
+            raise EditedLog([l for l in body if l.strip() and l.strip() != MARK
+                             and not _CHECK_RE.match(l.strip())])
+        return title, "\n".join(lines[hi:]).rstrip()
     body = lines[ti + 1:] if ti is not None else lines
     meaningful = [l for l in body if l.strip() and not l.lstrip().startswith("| Date")
                   and not re.match(r"^\s*\|[\s:|-]+\|?\s*$", l)]
@@ -198,12 +236,14 @@ def build(buyer_dir, existing=None):
     title, history = _split_existing(existing or "")
     if title is None:
         title = "# Quote log — %s" % os.path.basename(os.path.normpath(buyer_dir))
-    out = [title, "", MARK, "", HEADER, SEP] + [row_for(d) for d in shown]
+    body = ["", MARK, "", HEADER, SEP] + [row_for(d) for d in shown]
     missing = [d["folder"] for d in deals if d["record"] == "none"]
     if not shown:
-        out.append("| [FLAG: no deal folder here has an RFQ.md yet] | | | | | | |")
+        body += ["", NO_RECORDS]
     if missing:
-        out += ["", "Deal folders with no RFQ.md, so not in the table: " + "; ".join(missing) + "."]
+        body += ["", "Deal folders with no RFQ.md, so not in the table: " + "; ".join(missing) + "."]
+    body.insert(2, CHECK % _fingerprint(body))
+    out = [title] + body
     if history:
         out += ["", history]
     return "\n".join(out) + "\n"
@@ -238,7 +278,18 @@ def main(argv=None):
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as f:
             existing = f.read()
-    text = build(a.buyer_dir, existing)
+    try:
+        text = build(a.buyer_dir, existing)
+    except EditedLog as e:
+        print("refused: quote-log.md was changed by hand outside ## History since it was last "
+              "rebuilt, and a rebuild would drop that change. Put an outcome or a fix in the deal's "
+              "RFQ.md and move any note under ## History, then delete the table check line and "
+              "rebuild. Lines now between the title and ## History:", file=sys.stderr)
+        for l in e.lines[:15]:
+            print("  " + l, file=sys.stderr)
+        if len(e.lines) > 15:
+            print("  (+%d more)" % (len(e.lines) - 15), file=sys.stderr)
+        return 3
     if not a.write:
         sys.stdout.write(text)
         return 0

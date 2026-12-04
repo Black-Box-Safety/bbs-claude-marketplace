@@ -6,7 +6,7 @@ import shutil
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -100,6 +100,25 @@ class TestRows(Buyer):
         self.assertIn("[FLAG: no deal folder here has an RFQ.md yet]", text)
 
 
+    def test_outcome_flag_in_the_record_reaches_the_row(self):
+        t = fixture("v2_naspo_full.md").replace("## Flags\n\n- none\n",
+                                                "## Flags\n\n- outcome: [FLAG: no SQ in BC; ask the rep]\n")
+        self.deal("10.27.26 - gloves", t)
+        self.assertIn("| open - delivered to rep - [FLAG: no SQ in BC; ask the rep] | 10.27.26 - gloves |",
+                      ql.build(self.buyer))
+
+    def test_a_pipe_in_the_title_does_not_shift_columns(self):
+        t = fixture("v2_naspo_full.md").replace("gloves and cones", "gloves | cones")
+        self.deal("10.27.26 - gloves", t)
+        row = [l for l in ql.build(self.buyer).splitlines() if l.endswith("| 10.27.26 - gloves |")][0]
+        self.assertIn("| gloves / cones |", row)
+
+    def test_no_records_flag_is_not_a_table_row(self):
+        self.deal("11.2.26 - cones")
+        lines = ql.build(self.buyer).splitlines()
+        self.assertIn(ql.NO_RECORDS, lines)
+
+
 class TestHistory(Buyer):
     def test_hand_rows_move_under_history_once(self):
         self.deal("10.27.26 - gloves", fixture("v2_naspo_full.md"))
@@ -134,6 +153,36 @@ class TestHistory(Buyer):
         with open(p, "w", encoding="utf-8", newline="") as f:
             f.write(t.replace("\n", "\r\n"))
         self.assertEqual(self.run_cli("build", self.buyer, "--write"), (0, "unchanged\n"))
+
+    def test_a_hand_edit_to_the_rebuilt_table_refuses(self):
+        self.deal("10.27.26 - gloves", fixture("v2_naspo_full.md"))
+        self.run_cli("build", self.buyer, "--write")
+        typed = self.log().replace(ql.SEP + "\n", ql.SEP + "\n| 11.1.26 | typed row | — | NASPO | — | sent | x |\n")
+        self.log(typed)
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc, out = self.run_cli("build", self.buyer, "--write")
+        self.assertEqual((rc, out), (3, ""))
+        self.assertIn("typed row", err.getvalue())
+        self.assertEqual(self.log(), typed)
+        # Removing the check line is how a person accepts the rebuild.
+        self.log("\n".join(l for l in typed.splitlines() if "table check" not in l) + "\n")
+        self.assertEqual(self.run_cli("build", self.buyer, "--write"), (0, "written\n"))
+        self.assertNotIn("typed row", self.log())
+
+    def test_a_history_edit_is_fine(self):
+        self.deal("10.27.26 - gloves", fixture("v2_naspo_full.md"))
+        self.log(HAND)
+        self.run_cli("build", self.buyer, "--write")
+        self.log(self.log() + "| 9.1.26 | Cones | SQ-000002 | NASPO | $10.00 | won - per rep |\n")
+        self.assertEqual(self.run_cli("build", self.buyer, "--write"), (0, "unchanged\n"))
+
+    def test_bom_keeps_the_title(self):
+        self.deal("10.27.26 - gloves", fixture("v2_naspo_full.md"))
+        self.log("\ufeff" + HAND)
+        text = ql.build(self.buyer, self.log())
+        self.assertTrue(text.startswith("# Quote log — Pat Example\n"))
+        self.assertEqual(text.count("# Quote log"), 1)
 
     def test_print_without_write_changes_nothing(self):
         self.deal("10.27.26 - gloves", fixture("v2_naspo_full.md"))

@@ -177,6 +177,26 @@ def main():
         # Two levels, buyer folder exists with no files at all.
         newb = os.path.join(tree, "DWR - Water Resources", "New Buyer")
         write(os.path.join(newb, "10.30.26", "rfq.pdf"), ["x"])
+        # A rebuilt log (quote_log.py) whose History still holds the hand copy of one deal.
+        ana = os.path.join(tree, "DWR - Water Resources", "Ana Rebuilt")
+        write(os.path.join(ana, "CLAUDE.md"), ["# Ana Rebuilt"])
+        write(os.path.join(ana, "FLAGS.md"), ["# FLAGS - Ana Rebuilt"])
+        write(os.path.join(ana, "quote-log.md"), [
+            "# Quote log - Ana Rebuilt",
+            "",
+            "| Date | Item | Quote # | Vehicle | Value | Outcome | Deal |",
+            "|---|---|---|---|---|---|---|",
+            "| 9.2.26 | Hard hats | SQ-8008 | NASPO | $90.00 | sent | 9.2.26 - hard hats |",
+            "| 9.3.26 | Vests | SQ-8200 | NASPO | $40.00 | sent - [FLAG: no sent mail found] | 9.3.26 - vests |",
+            "",
+            "## History",
+            "",
+            "| Date | Item | Quote # | Vehicle | Value | Outcome |",
+            "|---|---|---|---|---|---|",
+            "| 9.2.26 | Hard hats | SQ-8008 | NASPO | $90.00 | sent |",
+            "| 8.1.26 | Glasses | SQ-8100 | NASPO | $25.00 | sent |",
+            "| 8.2.26 | Earplugs | \u2014 | NASPO | $5.00 | sent |"])
+        write(os.path.join(ana, "9.2.26 - hard hats", "rfq.pdf"), ["x"])
         # An institution folder (buyers one level down) with a stray deal folder at its own level.
         inst = os.path.join(tree, "CDCR (ALL)", "CMF - California Medical Facility")
         write(os.path.join(inst, "Some Buyer", "CLAUDE.md"), ["# Some Buyer"])
@@ -294,7 +314,14 @@ def main():
             ("first write: close-out names every final outcome", post(joe_deal),
              has_all("no final outcome (won / lost / no answer / no bid / cancelled)")),
             ("first write: close-out rules present", post(joe_deal),
-             has_all("never a guess", "900-series draft number", "ruling from Parker")),
+             has_all("never guess", "900-series draft", "ruling from Parker", "quote_log.py\" build", "rfq_record.py\" set-stage")),
+            ("first write: close-out names the scripts by absolute path", post(joe_deal),
+             lambda c: "{QUOTE_LOG}" not in c and "{RFQ_RECORD}" not in c
+             and os.path.join("bbs-sales", "scripts", "quote_log.py") in c),
+            ("rebuilt log: the History copy of a rebuilt deal is not listed twice", post(at(ana, "9.2.26 - hard hats", "rfq.pdf")),
+             lambda c: "OUTCOMES TO CLOSE -- 3 quote-log rows" in c
+             and c.split("OUTCOMES TO CLOSE", 1)[1].count("SQ-8008") == 1 and "| SQ-8100 |" in c.split("OUTCOMES TO CLOSE", 1)[1]
+             and "SQ-8200" not in c.split("OUTCOMES TO CLOSE", 1)[1].split("Business Central", 1)[0]),
             ("first write: flags incl. bullets, closed dropped", post(joe_deal),
              lambda c: all(x in c for x in ("worksheet rows overwritten", "bullet flag one", "undated bullet flag"))
              and not any(x in c for x in ("old radio bug", "done bullet flag", "struck bullet flag"))),
@@ -303,7 +330,8 @@ def main():
              lambda c: "for CARB - Air Resource Board - 888161763/Kelly Peng" in c and "MISSING: CLAUDE.md -- create from" in c
              and "OUTCOMES TO CLOSE" not in c and before("| 10.28.26 |", "| 10.12.26 |")(c) and "bad SQ number" in c),
             ("two-level agency: every buyer file missing", post(at(newb, "10.30.26", "rfq.pdf")),
-             has_all("MISSING: CLAUDE.md, quote-log.md, FLAGS.md", "for DWR - Water Resources/New Buyer")),
+             has_all("MISSING: quote-log.md -- build it, never by hand", "quote_log.py\" build", "MISSING: CLAUDE.md, FLAGS.md",
+                     "for DWR - Water Resources/New Buyer")),
             ("no session id still speaks", {"hook_event_name": "PostToolUse", "tool_name": "Write", "tool_input": {"file_path": joe_deal}},
              has_all("BUYER DESK")),
             ("silent: institution folder with its own stray deal", post(at(inst, "8.11.26", "batteries.pdf")), lambda c: c == ""),

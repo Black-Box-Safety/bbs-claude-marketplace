@@ -52,6 +52,7 @@ the `RFQ.md` in each deal folder (STEWARD, 2026-11-30, ruling 3). It looks like 
 # Quote log — <Buyer Name>
 
 <!-- quote-log: rebuilt from each deal's RFQ.md by quote_log.py; change the RFQ.md, not this table -->
+<!-- quote-log table check: <12 hex characters> -->
 
 | Date | Item | Quote # | Vehicle | Value | Outcome | Deal |
 |---|---|---|---|---|---|---|
@@ -65,10 +66,14 @@ Typed by hand before the log was rebuilt from RFQ.md; kept as written.
 ```
 
 One row per deal folder, newest first. Outcome is the `RFQ.md` outcome row's evidence
-(`won - SO <number> per BC <date>`), `sent`, or `open - <stage>`. To change a row, change that
-deal's `RFQ.md` through `rfq_record.py` (`set-stage`, `set-header`) and rebuild; an edit to the
-table is lost on the next rebuild. Value is Sell × Qty from the record's Pricing when every
+(`won - SO <number> per BC <date>`), `sent`, or `open - <stage>`, followed by the deal's
+`- outcome: [FLAG: why]` entry under `## Flags` when an outcome cannot be sourced yet. To
+change a row, change that deal's `RFQ.md` through `rfq_record.py` (`set-stage`, `set-header`)
+and rebuild. The table check line fingerprints everything between the title and History, so
+a hand edit there makes the next rebuild refuse and list the lines instead of dropping them. Value is Sell × Qty from the record's Pricing when every
 line being quoted has both; the Business Central sales quote total is the record of money.
-Rows under History are the old hand-typed ones: a History row older than 30 days that still
-says `sent` is listed for close-out, and its Outcome cell is the one place still set by hand.
+Rows under History are the old hand-typed ones, and anything under History is never touched
+by a rebuild. A History row older than 30 days that still says `sent` is listed for close-out,
+unless its Quote # is also in the rebuilt table (then the deal's `RFQ.md` carries the outcome),
+and its Outcome cell is the one place still set by hand.
 A deal folder with no `RFQ.md` is named under the table until one is written for it.

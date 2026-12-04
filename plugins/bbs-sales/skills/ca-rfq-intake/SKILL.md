@@ -191,8 +191,11 @@ Rebuild the buyer's `quote-log.md` from the deal records; never type a row
 route, mirror the buyer folder into an empty scratch folder (the current `quote-log.md`, and
 one subfolder per deal folder holding its `RFQ.md` when it has one), run the same command
 there, and upload `quote-log.md` only when it printed `written`, by the replace rule in step 0
-(re-read, compare with the text first read). The first rebuild moves hand-typed rows under
-`## History`, as written. `RFQ.md` holds the deal's deadline, stage, sent date and outcome;
+(re-read, compare with the text first read). If it differs, mirror again from scratch and
+rebuild; never edit the uploaded copy. The first rebuild moves hand-typed rows under
+`## History`, as written. A rebuild that finds the table edited by hand refuses (exit 3) and
+lists the lines: put any outcome in that deal's `RFQ.md`, move any note under `## History`,
+show the rep, and only on their word delete the table check line and rebuild. `RFQ.md` holds the deal's deadline, stage, sent date and outcome;
 the log is the buyer-level summary built from them. Which system is the record:
 `bbs-foundations` `references/canonical-facts.md`, "Systems of record".
 

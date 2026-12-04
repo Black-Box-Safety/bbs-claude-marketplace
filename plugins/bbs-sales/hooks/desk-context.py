@@ -35,6 +35,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import desks as desk_registry  # noqa: E402  (path set just above)
 
 BUYER_FILES = ("CLAUDE.md", "quote-log.md", "FLAGS.md")
+# Absolute paths, because a rep session's Bash has no CLAUDE_PLUGIN_ROOT to resolve them from.
+_SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+QUOTE_LOG_PY = os.path.join(_SCRIPTS, "quote_log.py")
+RFQ_RECORD_PY = os.path.join(_SCRIPTS, "rfq_record.py")
 STALE_DAYS = 30
 DEAL_START = re.compile(r"^\s*[0-9]{1,2}\.[0-9]{1,2}\.(?:[0-9]{2}|[0-9]{4})(?![0-9])")
 DEAL_END = re.compile(r"[ _-][0-9]{1,2}\.[0-9]{1,2}\.(?:[0-9]{2}|[0-9]{4})\s*$")
@@ -113,7 +117,11 @@ def log_rows(lines):
     """(header line or None, rows). A row: idx, line, cells, key (0 when the date will not parse)."""
     header = None
     rows = []
+    hist = False
     for i, l in enumerate(lines):
+        if l.strip() == "## History":
+            hist = True
+            continue
         c = cells(l)
         if c is None or SEPARATOR.match(l.strip()) or not c[0]:
             continue
@@ -122,7 +130,7 @@ def log_rows(lines):
                 header = l
             continue
         d = parse_date(c[0])
-        rows.append({"idx": i, "line": l, "cells": c, "d": d, "key": date_key(d) if d else 0})
+        rows.append({"idx": i, "line": l, "cells": c, "d": d, "key": date_key(d) if d else 0, "hist": hist})
     return header, rows
 
 
@@ -135,8 +143,13 @@ def stale_rows(rows):
     """Rows older than STALE_DAYS with no final outcome and no FLAG already written, oldest first."""
     out = []
     now = today()
+    # A hand row under ## History whose Quote # is also in the rebuilt table is that deal's old
+    # copy: its outcome is recorded in the RFQ.md, so it is not listed twice.
+    rebuilt = {r["cells"][2] for r in rows if not r["hist"] and len(r["cells"]) > 2}
     for r in rows:
         if r["d"] is None or (now - datetime.date(*r["d"])).days <= STALE_DAYS:
+            continue
+        if r["hist"] and len(r["cells"]) > 2 and r["cells"][2] not in ("", "—", "-") and r["cells"][2] in rebuilt:
             continue
         c = r["cells"]
         outcome = LEAD_MARKUP.sub("", c[5]) if len(c) > 5 else ""
@@ -264,7 +277,8 @@ def safe(s):
 
 def closeout_text():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desk-context", "outcome-closeout.md")
-    return "\n".join(split_lines(read_text(path)))
+    text = "\n".join(split_lines(read_text(path)))
+    return text.replace("{RFQ_RECORD}", RFQ_RECORD_PY).replace("{QUOTE_LOG}", QUOTE_LOG_PY)
 
 
 def first_write(h, desks):
@@ -286,9 +300,12 @@ def first_write(h, desks):
 
     out = [f"BUYER DESK -- first write in {deal} for {rel} (once per session). Keep this buyer's files current in {buyer_dir}:",
            "  CLAUDE.md -- how they buy, what we learned (add a line only when something surprised you)",
-           "  quote-log.md -- rebuilt from each deal's RFQ.md by scripts/quote_log.py; record outcomes in RFQ.md",
+           f"  quote-log.md -- rebuilt from each deal's RFQ.md by {QUOTE_LOG_PY}; record outcomes in RFQ.md with {RFQ_RECORD_PY}",
            "  FLAGS.md -- one entry for anything that went wrong, caught before send or not"]
     missing = [f for f in BUYER_FILES if not os.path.isfile(os.path.join(buyer_dir, f))]
+    if "quote-log.md" in missing:
+        missing.remove("quote-log.md")
+        out.append(f'MISSING: quote-log.md -- build it, never by hand: python3 "{QUOTE_LOG_PY}" build "{buyer_dir}" --write')
     if missing:
         out.append("MISSING: " + ", ".join(missing) + " -- create from the ca-rfq-intake skill's references/buyer-context-template.md "
                    "(FLAGS.md: bbs-foundations, bbs-claude-md-forge/references/flags-template.md).")

@@ -6,7 +6,7 @@ Agencies tree the two markdown files the quote desk reads first.
 Why this exists: what we know about a buyer currently lives in a loose `<Name>.txt`
 signature block, if it exists at all. That is unreadable to the pipeline and invisible
 to the next rep. This turns each buyer folder into an ICM context layer — a CLAUDE.md
-an agent reads on entry, and a quote-log.md that accumulates outcomes — seeded from the
+an agent reads on entry, and a quote-log.md rebuilt from each deal's RFQ.md — seeded from the
 notes already on disk so nobody retypes anything.
 
 It never overwrites. A file that exists is left exactly as it is; run it as often as
@@ -25,6 +25,9 @@ import argparse
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "scripts"))
+import quote_log as _quote_log  # noqa: E402  (bbs-sales/scripts, set just above)
 
 ACCOUNT_RE = re.compile(r"\b(0?88[0-9]{7})\b")
 EMAIL_RE = re.compile(r"[\w.\-']+@[\w.\-]+\.\w+")
@@ -130,14 +133,9 @@ def buyer_context(buyer, agency, facts):
 """
 
 
-QUOTE_LOG = """# Quote log — {buyer}
-
-| Date | Item | Quote # | Vehicle | Value | Outcome |
-|---|---|---|---|---|---|
-
-Outcome is `sent` or a final outcome from rfq-record-v2.md (ca-rfq-intake skill). On a loss, add a clause on why —
-that is the row the next quote learns from.
-"""
+def quote_log(buyer_dir):
+    """The buyer's quote-log.md as quote_log.py builds it, so its layout lives in one place."""
+    return _quote_log.build(buyer_dir)
 
 
 def main():
@@ -186,7 +184,7 @@ def main():
                              if f.lower().endswith(".txt")), None)
                 facts = parse_note(note) if note else {}
                 for name, body in (("CLAUDE.md", buyer_context(child, agency, facts)),
-                                   ("quote-log.md", QUOTE_LOG.format(buyer=child))):
+                                   ("quote-log.md", quote_log(cpath))):
                     t = os.path.join(cpath, name)
                     if os.path.exists(t):
                         skipped += 1
@@ -216,7 +214,7 @@ def main():
                              if f.lower().endswith(".txt")), None)
                 facts = parse_note(note) if note else {}
                 for name, body in (("CLAUDE.md", buyer_context(buyer, child, facts)),
-                                   ("quote-log.md", QUOTE_LOG.format(buyer=buyer))):
+                                   ("quote-log.md", quote_log(bpath))):
                     t = os.path.join(bpath, name)
                     if os.path.exists(t):
                         skipped += 1
@@ -229,7 +227,7 @@ def main():
     for path, body in planned:
         rel = os.path.relpath(path, args.root)
         if args.write:
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8") as f:
                 f.write(body)
             print("created", rel)
         else:

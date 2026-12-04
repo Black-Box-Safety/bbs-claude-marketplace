@@ -25,6 +25,10 @@ $ErrorActionPreference = 'SilentlyContinue'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 . (Join-Path $PSScriptRoot '..\scripts\Desks.ps1')
 $BUYER_FILES = @('CLAUDE.md', 'quote-log.md', 'FLAGS.md')
+# Absolute paths, because a rep session's Bash has no CLAUDE_PLUGIN_ROOT to resolve them from.
+$SCRIPTS_DIR = Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts'
+$QUOTE_LOG_PY = Join-Path $SCRIPTS_DIR 'quote_log.py'
+$RFQ_RECORD_PY = Join-Path $SCRIPTS_DIR 'rfq_record.py'
 $STALE_DAYS = 30
 # The final outcomes, in the order of rfq_record.OUTCOMES (scripts/rfq_record.py), the one source;
 # hooks/tests/parity.py fails if this list drifts from it.
@@ -91,8 +95,10 @@ function Today-Number {
 function Get-LogRows([string[]]$lines) {
   $script:logHeader = $null
   $rows = @()
+  $hist = $false
   for ($i = 0; $i -lt $lines.Count; $i++) {
     $l = $lines[$i]
+    if ($l.Trim() -ceq '## History') { $hist = $true; continue }
     $c = Get-Cells $l
     if ($null -eq $c) { continue }
     if ([regex]::IsMatch($l.Trim(), '^\|[\s:|-]+$') -or $c[0] -eq '') { continue }
@@ -103,7 +109,7 @@ function Get-LogRows([string[]]$lines) {
     $d = Parse-Date $c[0]
     $k = 0
     if ($d) { $k = Date-Key $d }
-    $rows += [pscustomobject]@{ Idx = $i; Line = $l; Cells = $c; D = $d; Key = [long]$k }
+    $rows += [pscustomobject]@{ Idx = $i; Line = $l; Cells = $c; D = $d; Key = [long]$k; Hist = $hist }
   }
   return , $rows
 }
@@ -117,9 +123,14 @@ function Get-Recent($rows, [int]$n) {
 function Get-Stale($rows) {
   $now = Today-Number
   $out = @()
+  # A hand row under ## History whose Quote # is also in the rebuilt table is that deal's old
+  # copy: its outcome is recorded in the RFQ.md, so it is not listed twice.
+  $rebuilt = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
+  foreach ($r in $rows) { if (-not $r.Hist -and $r.Cells.Count -gt 2) { [void]$rebuilt.Add($r.Cells[2]) } }
   foreach ($r in $rows) {
     if ($null -eq $r.D) { continue }
     if (($now - (Day-Number $r.D)) -le $STALE_DAYS) { continue }
+    if ($r.Hist -and $r.Cells.Count -gt 2 -and @('', [string][char]0x2014, '-') -notcontains $r.Cells[2] -and $rebuilt.Contains($r.Cells[2])) { continue }
     $outcome = ''
     if ($r.Cells.Count -gt 5) { $outcome = [regex]::Replace($r.Cells[5], '^[`*_ ]+', '') }
     if ([regex]::IsMatch($outcome, "^($($FINAL_OUTCOMES -join '|'))\b", $ICASE) -or $outcome.ToLowerInvariant().Contains('[flag')) { continue }
@@ -254,10 +265,14 @@ function Get-FirstWrite($h, $desks) {
 
   $out = @("BUYER DESK -- first write in $($loc.Deal) for $($loc.Rel) (once per session). Keep this buyer's files current in ${buyerDir}:",
            "  CLAUDE.md -- how they buy, what we learned (add a line only when something surprised you)",
-           "  quote-log.md -- rebuilt from each deal's RFQ.md by scripts/quote_log.py; record outcomes in RFQ.md",
+           "  quote-log.md -- rebuilt from each deal's RFQ.md by $QUOTE_LOG_PY; record outcomes in RFQ.md with $RFQ_RECORD_PY",
            "  FLAGS.md -- one entry for anything that went wrong, caught before send or not")
   $missing = @()
   foreach ($f in $BUYER_FILES) { if (-not (Test-Path -LiteralPath (Join-Path $buyerDir $f) -PathType Leaf)) { $missing += $f } }
+  if ($missing -contains 'quote-log.md') {
+    $missing = @($missing | Where-Object { $_ -ne 'quote-log.md' })
+    $out += "MISSING: quote-log.md -- build it, never by hand: python3 `"$QUOTE_LOG_PY`" build `"$buyerDir`" --write"
+  }
   if ($missing.Count -gt 0) {
     $out += ("MISSING: " + ($missing -join ', ') + " -- create from the ca-rfq-intake skill's references/buyer-context-template.md " +
              "(FLAGS.md: bbs-foundations, bbs-claude-md-forge/references/flags-template.md).")
@@ -274,7 +289,7 @@ function Get-FirstWrite($h, $desks) {
       if ($stale.Count -gt 10) { $top = @($stale[0..9]) }
       foreach ($r in $top) { $out += $r.Line }
       if ($stale.Count -gt 10) { $out += "(+$($stale.Count - 10) more)" }
-      $out += ((Split-Lines (Read-Text (Join-Path (Join-Path $PSScriptRoot 'desk-context') 'outcome-closeout.md'))) -join "`n")
+      $out += ((Split-Lines (Read-Text (Join-Path (Join-Path $PSScriptRoot 'desk-context') 'outcome-closeout.md'))) -join "`n").Replace('{RFQ_RECORD}', $RFQ_RECORD_PY).Replace('{QUOTE_LOG}', $QUOTE_LOG_PY)
     }
   }
   if (Test-Path -LiteralPath $fl -PathType Leaf) { $out += Get-FlagsBlock $fl }
