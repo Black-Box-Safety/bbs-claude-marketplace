@@ -1402,10 +1402,13 @@ Write it up with evidence and move to the next slice. Do not idle.
      institution or agency folder only when the rep approves it by name.
   3. `quote-log.md` becomes generated from the buyer's `RFQ.md` files, with hand-typed rows kept
      under a History heading. Narrows sync slice 4 of the 2026-11-12 design from patching a row
-     to rebuilding the table. Built as `bbs-sales/scripts/quote_log.py` in PR 121, pending
-     merge (Parker, "yes", 2026-12-01, approving the three follow-ups).
+     to rebuilding the table. Built as `bbs-sales/scripts/quote_log.py`, merged 2026-12-04 in
+     PR 121 (Parker, "yes", 2026-12-01, approving the three follow-ups).
   4. A weekday 7 AM Pacific routine refreshes the CA State Quote Desk's folder data once the
-     quote-log rebuild exists. Not created yet.
+     quote-log rebuild exists. Design approved 2026-12-04 (Parker, "Approve both as written"):
+     `bbs-sales/scripts/quote_desk_refresh.py` folds changed `RFQ.md` files into the page's
+     folder datasets and builds the touch list; phase 1 writes only the Quote Desk; the routine
+     is created after Parker reviews one manual run. Not created yet.
   5. Each folder level carries a fixed set of files and no new kinds (agency and institution
      `CLAUDE.md`; buyer `CLAUDE.md` and `quote-log.md`; deal `RFQ.md`). Intake checks them and
      offers to write a missing or `[TBD]` `CLAUDE.md` from the request, writing only on the

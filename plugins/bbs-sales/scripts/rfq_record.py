@@ -462,10 +462,10 @@ def add_flag(rec, text):
     elif bullets:
         lines.insert(bullets[-1] + 1, entry)
     else:
-        at = 1
-        while at < len(lines) and not lines[at].strip():
-            at += 1
-        lines[at:at] = [entry] if at > 1 else ["", entry]
+        rest = lines[1:]
+        while rest and not rest[0].strip():
+            rest = rest[1:]
+        lines = [lines[0], "", entry] + (rest or [""])
     rec.sections[key] = nl.join(lines)
     return True
 
